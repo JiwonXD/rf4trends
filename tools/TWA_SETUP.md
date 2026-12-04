@@ -20,12 +20,15 @@ python -c "import base64;from cryptography.hazmat.primitives.asymmetric import e
 
 ```bash
 cd ~/rf4site && git pull
-pip install -r requirements.txt     # cryptography 추가됨 (rust가 설치돼 있으면 빌드됨, 실패 시: pkg install python-cryptography)
+pkg install python-cryptography     # cryptography는 반드시 Termux 패키지로 (pip 휠은 깨짐, 아래 참고)
+pip install -r requirements.txt
 echo "export RF4_VAPID_PRIVATE='<1단계 문자열>'" >> ~/.bashrc && source ~/.bashrc
 python app.py
 ```
 
 - RF4_VAPID_PRIVATE가 없으면 서버는 정상 기동하되 알림 기능만 꺼진다(마이페이지·어종 상세의 알림 UI가 숨겨짐).
+- **cryptography는 pip로 설치하지 않는다.** pip가 받은 휠은 Termux의 파이썬과 맞지 않아 `ImportError: dlopen failed: cannot locate symbol "PyBaseObject_Type"`로 실패한다(12-05 실제 장애). 이미 pip로 깔렸다면 `pip uninstall -y cryptography && pkg install python-cryptography`. pkg로 먼저 깔아 두면 `pip install -r requirements.txt`는 설치된 것으로 보고 건너뛴다.
+- cryptography를 못 불러와도 서버는 정상 기동하고 알림 기능만 꺼진다(D-64). 로그에 `[푸시 꺼짐]`이 찍히면 위 명령으로 고친다.
 - 확인: 안드로이드 크롬으로 rf4trends.com 접속 → 마이페이지에 '푸시 알림' 카드가 보이면 성공.
 
 ## 3단계 — 폰에서 PWA로 먼저 써 보기

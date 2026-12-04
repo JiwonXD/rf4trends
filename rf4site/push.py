@@ -7,7 +7,7 @@
 # 요구한다 — 여기서는 cryptography + requests(이미 의존)만 쓴다.
 #
 # VAPID 키는 RF4_VAPID_PRIVATE 환경변수(32바이트 비밀 스칼라의 base64url)로 받는다.
-# 미설정이면 푸시 기능 전체가 꺼진다(화면의 알림 UI도 숨김).
+# 미설정이거나 cryptography를 못 불러오면 푸시 기능 전체가 꺼진다(화면의 알림 UI도 숨김).
 
 import base64
 import json
@@ -16,11 +16,18 @@ import time
 from urllib.parse import quote, urlparse
 
 import requests
-from cryptography.hazmat.primitives import hashes, serialization
-from cryptography.hazmat.primitives.asymmetric import ec
-from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
-from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+# cryptography를 못 불러오면 푸시만 끄고 사이트는 그대로 뜬다. Termux에서 pip로 받은 휠이
+# 'dlopen failed: cannot locate symbol' 오류로 깨진 적이 있다 — Termux는 pkg install python-cryptography.
+try:
+    from cryptography.hazmat.primitives import hashes, serialization
+    from cryptography.hazmat.primitives.asymmetric import ec
+    from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
+    from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+    from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+    CRYPTO_ERROR = None
+except ImportError as e:
+    CRYPTO_ERROR = e
+    print(f"[푸시 꺼짐] cryptography를 불러오지 못함: {e}")
 
 import i18n
 import scoring
@@ -63,7 +70,7 @@ def _b64e(b):
 
 def _vapid_key():
     raw = os.environ.get("RF4_VAPID_PRIVATE")
-    if not raw:
+    if not raw or CRYPTO_ERROR:
         return None
     return ec.derive_private_key(int.from_bytes(_b64d(raw), "big"), ec.SECP256R1())
 
@@ -74,7 +81,7 @@ def _raw_public(key):
 
 
 def enabled():
-    return "RF4_VAPID_PRIVATE" in os.environ
+    return "RF4_VAPID_PRIVATE" in os.environ and CRYPTO_ERROR is None
 
 
 def public_key():

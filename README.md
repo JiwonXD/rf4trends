@@ -750,6 +750,16 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(test_app에 트로피 판정·설정 화면·일괄 켜기끄기 검증 추가). 실제 브라우저에서 스위치 저장과 새로고침 후 유지를 확인함.
 - **파일**: rf4site/push.py, rf4site/app.py, rf4site/templates/(alerts·_alert_buttons 신규, me·species), rf4site/ui_translations.csv, tools/test_app.py
 
+### 12-05 · 푸시 의존성 장애 수정
+
+`[코드버그]` **cryptography를 못 불러와도 사이트는 뜨게 함(D-64)**
+
+- 태블릿에서 pip로 받은 cryptography가 Termux 파이썬과 맞지 않아 서버가 기동하지 못하고 502가 났음.
+- 이제 cryptography를 못 불러오면 푸시 알림만 꺼지고 나머지 사이트는 정상 동작함. 로그에 `[푸시 꺼짐]`이 남음.
+- Termux에서는 `pkg install python-cryptography`로 설치하도록 requirements.txt와 TWA_SETUP.md에 적음.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(test_app에 import 실패 상황 검증 추가).
+- **파일**: rf4site/push.py, rf4site/requirements.txt, tools/TWA_SETUP.md, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경
