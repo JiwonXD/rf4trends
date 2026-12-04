@@ -6,4 +6,4 @@ beautifulsoup4
 bcrypt
 itsdangerous
 python-multipart
-cryptography   # Termux: pip 휠이 깨지므로 pkg install python-cryptography 로 설치(D-64)
+cryptography   # Termux: pip 휠이 깨지므로 pkg install python-cryptography 로 설치(D-66)

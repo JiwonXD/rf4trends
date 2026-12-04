@@ -362,7 +362,7 @@ check("VAPID 미설정: 마이페이지 알림 카드 숨김", 'id="push-row"' n
 check("VAPID 미설정: 어종별 알림 설정은 마이페이지로", c.get("/me/alerts", follow_redirects=False).headers.get("location") == "/me")
 check("VAPID 미설정: 상세 알림 패널 숨김", 'id="alert-panel"' not in c.get("/species/검은 잉어").text)
 check("VAPID 미설정: notify_cycle 0", _push.notify_cycle(None, "", {}, {}) == 0)
-# cryptography를 못 불러온 환경(D-64) — 키가 있어도 푸시만 꺼지고 화면은 정상
+# cryptography를 못 불러온 환경(D-66) — 키가 있어도 푸시만 꺼지고 화면은 정상
 os.environ["RF4_VAPID_PRIVATE"] = "x"
 _push.CRYPTO_ERROR = ImportError("dlopen failed")
 check("cryptography 불러오기 실패: 푸시 꺼짐", not _push.enabled() and _push.public_key() is None
