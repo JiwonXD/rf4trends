@@ -14,6 +14,7 @@ import re
 import sqlite3
 import time
 from datetime import datetime, date, timezone
+from pathlib import Path
 
 import requests
 from bs4 import BeautifulSoup
@@ -45,6 +46,10 @@ REGIONS = {
 }
 
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
+
+# 어종 아이콘(D-65): 주간기록 표 머리줄의 공식 48x48 아이콘을 어종당 한 번만 내려받아 둔다.
+ICON_DIR = Path(__file__).resolve().parent / "fish_icons"   # 런타임 캐시 — 커밋 안 함
+MAX_NEW_ICONS = 30  # 한 사이클에 새로 받는 개수 상한(첫 사이클이 길어지지 않게, 몇 사이클에 걸쳐 채운다)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS catches (
@@ -146,6 +151,40 @@ def parse_board(html):
     return records
 
 
+def parse_icons(html):
+    """게시판 페이지 HTML -> {어종: 아이콘 URL}"""
+    soup = BeautifulSoup(html, "html.parser")
+    icons = {}
+    for fish_el in soup.select(".records_subtable .row.header .col.fish"):
+        icon_el = fish_el.select_one(".item_icon")
+        m = re.search(r"url\('([^']+\.png)'\)", icon_el.get("style", "")) if icon_el else None
+        species = fish_el.get_text(strip=True)
+        if m and species:
+            icons[species] = "https:" + m.group(1) if m.group(1).startswith("//") else m.group(1)
+    return icons
+
+
+def save_icons(html):
+    """아직 없는 어종 아이콘을 ICON_DIR에 '<어종>.png'로 저장. 실패는 다음 사이클에 다시 시도."""
+    ICON_DIR.mkdir(exist_ok=True)
+    saved = 0
+    for species, url in parse_icons(html).items():
+        path = ICON_DIR / f"{species}.png"
+        if saved >= MAX_NEW_ICONS or "/" in species or path.exists() or not url.startswith(BASE + "/"):
+            continue
+        time.sleep(REQUEST_DELAY_SEC)
+        try:
+            resp = requests.get(url, headers=HEADERS, timeout=30)
+            if resp.status_code in (403, 429):
+                break
+            if resp.ok and resp.content.startswith(b"\x89PNG"):
+                path.write_bytes(resp.content)
+                saved += 1
+        except requests.RequestException:
+            pass
+    return saved
+
+
 MAX_CONSECUTIVE_FAILURES = 5  # 연속 실패가 이만큼 쌓이면 사이클 중단
 
 
@@ -160,6 +199,7 @@ def collect(conn):
     total_new_catches = 0
     total_new_appearances = 0
     consecutive_failures = 0
+    last_html = None
 
     for cat in CATEGORIES:
         for region in REGIONS:
@@ -184,6 +224,7 @@ def collect(conn):
                 continue
 
             records = parse_board(resp.text)
+            last_html = resp.text
             new_c, new_a = 0, 0
             for rec in records:
                 cur.execute(
@@ -214,6 +255,12 @@ def collect(conn):
             print(f"[완료] {CATEGORIES[cat]}/{REGIONS[region]}: "
                   f"파싱 {len(records)}건, 새 기록 {new_c}, 새 노출 {new_a}")
             time.sleep(REQUEST_DELAY_SEC)
+
+    # 기록 수집을 다 마친 뒤에 아이콘을 채운다(어느 게시판이든 전 어종 머리줄이 있다)
+    if last_html:
+        n_icons = save_icons(last_html)
+        if n_icons:
+            print(f"[아이콘] 새로 {n_icons}개 저장")
 
     print("=" * 50)
     print(f"이번 수집: 새 기록 {total_new_catches}건, 새 노출 {total_new_appearances}건")

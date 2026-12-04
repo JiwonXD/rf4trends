@@ -136,6 +136,16 @@ async def lifespan(app):
 app = FastAPI(title="RF4 선호 어종 대시보드", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"), context_processors=[i18n.context])
+
+
+def fish_icon(species):
+    """어종 아이콘 주소(D-65). 아직 못 받은 어종은 None — 화면은 아이콘 없이 그린다."""
+    if (collector.ICON_DIR / f"{species}.png").is_file():
+        return f"/fish/{quote(species)}.png"
+    return None
+
+
+templates.env.globals["fish_icon"] = fish_icon
 # tojson 필터가 한글을 \uXXXX로 이스케이프하지 않고 그대로 출력하도록 (HTML 가독성)
 templates.env.policies["json.dumps_kwargs"] = {"ensure_ascii": False, "sort_keys": True}
 
@@ -181,6 +191,14 @@ def manifest():
 def service_worker():
     # 서비스워커는 자기 경로의 디렉터리까지만 맡으므로 사이트 전체를 위해 루트에서 서빙한다(D-61).
     return FileResponse(STATIC_DIR / "sw.js", media_type="text/javascript")
+
+
+@app.get("/fish/{name}.png")
+def fish_icon_file(name: str):
+    path = collector.ICON_DIR / f"{name}.png"
+    if path.parent != collector.ICON_DIR or not path.is_file():
+        return JSONResponse({"error": "not found"}, status_code=404)
+    return FileResponse(path, media_type="image/png", headers={"Cache-Control": "public, max-age=604800"})
 
 
 @app.get("/.well-known/assetlinks.json")

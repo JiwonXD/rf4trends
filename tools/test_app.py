@@ -519,6 +519,18 @@ check("410 응답이면 구독 삭제", _cn.execute("SELECT COUNT(*) FROM push_s
 _cn.close()
 os.environ.pop("RF4_VAPID_PRIVATE")
 
+# 어종 아이콘(D-65) — 머리줄 파싱, 받아 둔 아이콘만 화면·/fish로 노출
+import collector as _col, tempfile as _tmp, pathlib as _pl
+_html = """<div class="records_subtable"><div class="row header"><div class="col fish"><div><div class="item_icon"
+  style="background-image: url('//rf4game.kr/res/48x48/carp.png');"></div><div class="text">검은 잉어</div></div></div></div></div>"""
+check("아이콘 파싱: 어종 → 공식 아이콘 주소", _col.parse_icons(_html) == {"검은 잉어": "https://rf4game.kr/res/48x48/carp.png"})
+_col.ICON_DIR = _pl.Path(_tmp.mkdtemp())
+check("아이콘 없으면 화면에 안 나오고 /fish는 404", "/fish/" not in c.get("/").text and c.get("/fish/검은 잉어.png").status_code == 404)
+(_col.ICON_DIR / "검은 잉어.png").write_bytes(b"\x89PNG")
+r = c.get("/fish/검은 잉어.png")
+check("받아 둔 아이콘 서빙", r.status_code == 200 and r.headers["content-type"] == "image/png")
+check("받아 둔 아이콘은 대시보드·상세·어종 목록에 표시", all('src="/fish/' in c.get(u).text for u in ("/", "/species/검은 잉어", "/onboarding")))
+
 print("="*40)
 print("실패", len(fails), "건" if fails else "— 전체 통과")
 sys.exit(1 if fails else 0)

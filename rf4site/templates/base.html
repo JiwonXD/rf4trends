@@ -29,13 +29,16 @@ main { min-width: 0; padding-bottom: 40px; }
   font-size: 11px; color: var(--faint); line-height: 1.8; text-align: center;
 }
 .site-footer a { color: var(--muted); }
+.nav-title, .nav-left, .home-title { display: none; }
 
-/* 모바일(760px 미만): 상단은 브랜드·시간창·테마만, 나머지는 하단 탭과 내 정보로 */
+/* 모바일(760px 미만): 상단 바는 (뒤로)·작은 제목·시간창·테마, 브랜드는 홈의 큰 제목으로, 나머지는 하단 탭과 내 정보로 */
 @media (max-width: 759px) {
   .wrap { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
   .pc-only { display: none !important; }
-  .topbar { flex-wrap: nowrap; padding-top: calc(10px + env(safe-area-inset-top)); padding-bottom: 8px; }
-  .brand { font-size: 22px; }
+  .nav-title { display: block; }
+  .nav-left { display: flex; }
+  .home-title { display: block; }
+  .home-title small { display: block; font-size: 13px; font-weight: 500; color: var(--faint); letter-spacing: 0; margin-top: 2px; }
   body.has-tabbar { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
 }
 </style>
@@ -47,6 +50,8 @@ main { min-width: 0; padding-bottom: 40px; }
 <body class="page-{{ tab or 'none' }}{% if tab != 'detail' %} has-tabbar{% endif %}" data-tab="{{ tab }}" data-parent="{{ parent | trim }}" data-exit-msg="{{ t('한 번 더 누르면 종료돼요') }}"{% block body_attrs %}{% endblock %}>
 <div class="wrap">
 <header class="topbar">
+  {% block nav_left %}{% endblock %}
+  <span class="nav-title" aria-hidden="true"></span>
   <a class="brand" href="/?window={{ window }}">{{ t("RF4 트렌드") }}
     <small>
       {% if last_collected is defined and last_collected %}
@@ -73,6 +78,9 @@ main { min-width: 0; padding-bottom: 40px; }
   </div>
 </header>
 <main>
+{% if tab == 'home' %}
+<h1 class="page-title home-title">{{ t("RF4 트렌드") }}{% if last_collected is defined and last_collected %}<small>{{ t("마지막 수집") }} {{ last_collected }} KST</small>{% endif %}</h1>
+{% endif %}
 {% block content %}{% endblock %}
 </main>
 </div>

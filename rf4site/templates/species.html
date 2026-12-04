@@ -1,11 +1,14 @@
 {% extends "base.html" %}
 {% block title %}{{ tr_name('species', name) }} {{ t("— RF4 트렌드") }}{% endblock %}
 {% block tab %}detail{% endblock %}
+{% block nav_left %}<span class="nav-left"><a data-up class="nav-back tap" href="/?window={{ window }}" aria-label="{{ t('뒤로') }}"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a></span>{% endblock %}
 {% block head %}
 <style>
 .hero { padding: 18px 22px 24px; border-radius: 24px; margin-bottom: 8px;
   background: linear-gradient(180deg, color-mix(in srgb, var(--s) 45%, var(--bg)) 0%, var(--bg) 100%); }
 .hero-nav { display: flex; justify-content: space-between; margin-bottom: 18px; }
+.hero-ic { display: block; width: 64px; height: 64px; border-radius: 16px; object-fit: cover; margin-bottom: 12px;
+  background: color-mix(in srgb, var(--bg) 45%, transparent); box-shadow: 0 6px 18px rgba(0,0,0,.12); }
 .hero h1 { font-size: 34px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.15; }
 .hero .meta { font-size: 14px; color: var(--muted); margin-top: 4px; }
 .scoreline { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
@@ -52,15 +55,33 @@
 .label-btn:disabled { opacity: .4; cursor: not-allowed; }
 #label-hint { display: block; font-size: 13px; color: var(--faint); margin-top: 10px; }
 #label-msg { display: block; font-size: 14px; font-weight: 700; margin-top: 6px; min-height: 1em; }
-.grab, .sheet-close, .report-bar, .scrim, .m-only { display: none; }
+.grab, .sheet-close, .report-bar, .scrim { display: none; }
 @media (max-width: 1023px) { .sp-grid { grid-template-columns: minmax(0, 1fr) 340px; gap: 0 24px; } }
 @media (max-width: 759px) {
-  .page-detail .topbar { display: none; }
   .page-detail main { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
-  .m-only { display: inline-flex; }
-  .hero { margin: 0 -16px 4px; border-radius: 0; padding: calc(8px + env(safe-area-inset-top)) 16px 20px; }
-  .hero-nav { margin-bottom: 16px; }
-  .hero-nav .icon-btn { background: color-mix(in srgb, var(--bg) 35%, transparent); }
+  /* 히어로 색이 투명한 상단 바 밑까지 올라온다. 뒤로·시간창·테마는 상단 바가 맡는다 */
+  .hero { margin: calc(-48px - env(safe-area-inset-top)) -16px 4px; border-radius: 0; padding: calc(56px + env(safe-area-inset-top)) 16px 20px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--s) 38%, var(--bg)) 0%, var(--bg) 100%); }
+  .hero-nav { display: none; }
+  .hero h1 { font-weight: 800; letter-spacing: -0.03em; }
+  .scoreline b { font-size: 56px; font-weight: 800; }
+  .pill { height: 36px; border: 0; background: color-mix(in srgb, var(--text) 9%, transparent); font-weight: 600; font-size: 15px; }
+  .pill.fav-on { background: color-mix(in srgb, var(--star) 20%, transparent); }
+  .alert-card, .place { border-radius: 14px; }
+  .alert-card .hd b { font-weight: 700; font-size: 16px; }
+  .alert-card .hd a { color: var(--accent); font-size: 15px; }
+  #bait-list:has(.track), #trophy-list:has(.row) { background: var(--surface); border-radius: 14px; overflow: hidden; }
+  .track { position: relative; margin: 0; padding: 11px 16px; border-radius: 0; }
+  .track + .track::before, #trophy-list .row + .row::before { content: ''; position: absolute; top: 0; right: 0; left: 54px; border-top: .5px solid var(--line); }
+  .track .t { font-weight: 600; font-size: 16px; } .track .p { font-weight: 700; color: var(--muted); }
+  #trophy-list .row { position: relative; margin: 0; padding: 10px 16px; border-radius: 0; }
+  #trophy-list .row + .row::before { left: 72px; }
+  #trophy-list .sq { width: 44px; height: 44px; border-radius: 11px; font-size: 11px; }
+  .track.on, .trow.on { outline: 0; background-color: color-mix(in srgb, var(--accent) 14%, var(--surface)); }
+  .place .t { font-weight: 700; } .place .sc { font-weight: 800; }
+  .label-btn { height: 50px; border-radius: 14px; font-weight: 700; background: var(--fill); }
+  .report h3 { font-size: 20px; font-weight: 700; }
+  .sheet-close { background: var(--fill); color: var(--muted); }
   .sp-grid { display: flex; flex-direction: column; align-items: stretch; }
   .col { display: contents; }
   .blk-bait { order: 1; } .blk-place { order: 2; } .blk-trophy { order: 3; }
@@ -71,16 +92,17 @@
   .report { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; margin: 0; border-radius: 24px 24px 0 0;
     padding: 10px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     max-height: 85vh; overflow-y: auto; overscroll-behavior: contain;
-    transform: translateY(105%); visibility: hidden; transition: transform .28s cubic-bezier(.2,.8,.2,1), visibility 0s .28s; }
-  .report.open { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2,.8,.2,1); }
-  .grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--faint); opacity: .6; margin: 0 auto 14px; }
-  .sheet-close { display: inline-grid; position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; }
+    transform: translateY(105%); visibility: hidden; transition: transform .5s cubic-bezier(.32,.72,0,1), visibility 0s .5s; }
+  .report.open { transform: none; visibility: visible; transition: transform .5s cubic-bezier(.32,.72,0,1); }
+  .grab { display: block; width: 36px; height: 5px; border-radius: 3px; background: var(--faint); opacity: .5; margin: 0 auto 14px; }
+  .sheet-close { display: inline-grid; position: absolute; top: 14px; right: 14px; width: 32px; height: 32px; }
+  .sheet-close svg.i { width: 16px; height: 16px; stroke-width: 2.6; }
   .scrim { display: block; position: fixed; inset: 0; z-index: 50; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .2s; }
-  .scrim.open { opacity: 1; pointer-events: auto; }
+  .scrim.open { opacity: 1; pointer-events: auto; transition-duration: .35s; }
   .report-bar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
     padding: 18px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
     background: linear-gradient(transparent, var(--bg) 30%); }
-  .report-bar button { width: 100%; height: 54px; border-radius: 999px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 17px; cursor: pointer; }
+  .report-bar button { width: 100%; height: 50px; border-radius: 14px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 600; font-size: 17px; cursor: pointer; }
 }
 </style>
 {% endblock %}
@@ -90,8 +112,8 @@
 <section class="hero st-{{ state_cls[d.card.state] }}">
   <div class="hero-nav">
     <a data-up class="icon-btn tap" href="/?window={{ window }}" aria-label="{{ t('뒤로') }}"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
-    <span class="m-only">{% include "_theme_btn.html" %}</span>
   </div>
+  {% if fish_icon(name) %}<img class="hero-ic" src="{{ fish_icon(name) }}" alt="">{% endif %}
   <h1>{{ tr_name('species', name) }}</h1>
   {% if d.trophy_str %}
   <p class="meta">{{ t("트로피") }} {{ d.trophy_str }}{% if d.rare_str %} {{ t("· 레어") }} {{ d.rare_str }}{% endif %}</p>
@@ -103,10 +125,6 @@
   <div class="acts">
     <button id="addfav" class="pill tap{{ ' fav-on' if is_favorite }}" data-on="{{ '1' if is_favorite else '0' }}">{{ '★' if is_favorite else '☆' }} {{ t("즐겨찾기") }}</button>
     <button id="trophy-toggle" class="pill tap">{{ t("트로피만") }}</button>
-    <nav class="seg m-only">
-      <a href="?window=6h" class="tap{{ ' on' if window == '6h' }}" style="min-height:34px">6h</a>
-      <a href="?window=today" class="tap{{ ' on' if window == 'today' }}" style="min-height:34px">24h</a>
-    </nav>
   </div>
 </section>
 
