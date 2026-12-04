@@ -5,6 +5,7 @@
 {% block title %}{{ t('어종별 알림 설정') }}{% endblock %}
 {% block tab %}me{% endblock %}
 {% block parent %}/me{% endblock %}
+{% block nav_left %}<span class="nav-left"><a data-up class="nav-back tap" href="/me" aria-label="{{ t('뒤로') }}"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>{{ t("내 정보") }}</a></span>{% endblock %}
 {% block head %}
 <style>
 .al { max-width: 640px; }
@@ -35,6 +36,21 @@
 .al-row.bulk + .al-row { border-top: 1px solid var(--line); }
 .al-row[hidden] { display: none; }
 #none { padding: 28px 0; text-align: center; color: var(--faint); font-size: 14px; }
+@media (max-width: 759px) {
+  .al-top .icon-btn { display: none; }   /* 뒤로는 상단 바로 */
+  .al-top { margin: 0; }
+  .al-top h1 { font-size: 30px; font-weight: 800; margin: 2px 0 8px; }
+  .al-tools { top: calc(48px + env(safe-area-inset-top)); margin: 0 -16px; padding: 4px 16px 10px; }
+  .al-search { height: 38px; padding: 0 12px; font-size: 17px; border-radius: 11px; background: var(--fill); }
+  .al-search:focus { box-shadow: none; }
+  .fchip { background: var(--fill); color: var(--text); font-weight: 600; }
+  .al-list { border-radius: 14px; }
+  .al-row { border-top-width: .5px; }
+  .al-row .nm a { font-size: 16px; font-weight: 500; }
+  .al-row .cols { grid-template-columns: repeat(3, 51px); gap: 10px; }
+  .al-row.head .cols span { width: 51px; }
+  .al-row.bulk + .al-row { border-top-width: .5px; }
+}
 </style>
 {% endblock %}
 {% block content %}
