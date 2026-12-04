@@ -222,6 +222,21 @@ def set_leaderboard_visible(conn, user_id, visible):
     conn.commit()
 
 
+def delete_user(conn, user_id, password):
+    """회원 탈퇴(D-68). 반환: (True, None) 또는 (False, 오류메시지).
+    계정·즐겨찾기·푸시 구독·알림 설정은 지우고, 활성도 제보(labels)는 학습 데이터라 user_id를 0으로 바꿔
+    누구 것인지 끊고 남긴다 — 그대로 두면 id 재사용 시 새 가입자에게 붙는다(INTEGER PRIMARY KEY)."""
+    row = conn.execute("SELECT password_hash FROM users WHERE id = ?", (user_id,)).fetchone()
+    if not row or not _verify_pw(password, row[0]):
+        return False, "현재 비밀번호가 올바르지 않습니다."
+    conn.execute("UPDATE labels SET user_id = 0 WHERE user_id = ?", (user_id,))
+    for table in ("favorites", "push_subscriptions", "alert_settings"):
+        conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    conn.commit()
+    return True, None
+
+
 def get_profile(conn, user_id):
     """마이페이지 렌더용: {"username", "nickname", "leaderboard_visible"} 또는 None."""
     row = conn.execute(

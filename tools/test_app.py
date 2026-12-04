@@ -526,6 +526,27 @@ check("410 응답이면 구독 삭제", _cn.execute("SELECT COUNT(*) FROM push_s
 _cn.close()
 os.environ.pop("RF4_VAPID_PRIVATE")
 
+# 개인정보처리방침·회원 탈퇴(D-68)
+check("GET /privacy 비로그인 공개", TestClient(app, base_url="https://testserver").get("/privacy").status_code == 200)
+_del = TestClient(app, base_url="https://testserver", follow_redirects=False)
+_del.post("/signup", data={"username": "byebye", "password": "secret123", "nickname": "byebye0"})
+_del.post("/api/favorites/검은 잉어")
+_del.post("/api/label/검은 잉어", data={"label": "활성", "window": "today", "waterbody": "곰 호수"})
+_cn = sqlite3.connect("rf4.db")
+_uid_bye = _cn.execute("SELECT id FROM users WHERE username = 'byebye'").fetchone()[0]
+_cn.close()
+r = _del.post("/me/delete", data={"password": "wrongpass1"})
+check("탈퇴: 비밀번호 틀리면 /me로 되돌림", r.status_code == 303 and r.headers["location"] == "/me")
+r = _del.post("/me/delete", data={"password": "secret123"})
+check("탈퇴: 성공하면 메인으로·세션 쿠키 삭제", r.status_code == 303 and r.headers["location"] == "/"
+      and _del.get("/me").status_code == 307)
+_cn = sqlite3.connect("rf4.db")
+check("탈퇴: 계정·즐겨찾기 삭제", _cn.execute("SELECT COUNT(*) FROM users WHERE id = ?", (_uid_bye,)).fetchone()[0] == 0
+      and _cn.execute("SELECT COUNT(*) FROM favorites WHERE user_id = ?", (_uid_bye,)).fetchone()[0] == 0)
+check("탈퇴: 제보는 계정 연결만 끊고 남김", _cn.execute("SELECT COUNT(*) FROM labels WHERE user_id = ?", (_uid_bye,)).fetchone()[0] == 0
+      and _cn.execute("SELECT COUNT(*) FROM labels WHERE user_id = 0").fetchone()[0] >= 1)
+_cn.close()
+
 # 어종 아이콘(D-65) — 머리줄 파싱, 받아 둔 아이콘만 화면·/fish로 노출
 import collector as _col, tempfile as _tmp, pathlib as _pl
 _html = """<div class="records_subtable"><div class="row header"><div class="col fish"><div><div class="item_icon"

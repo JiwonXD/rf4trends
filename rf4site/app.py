@@ -663,6 +663,32 @@ def me_password(request: Request,
         conn.close()
 
 
+@app.post("/me/delete")
+def me_delete(request: Request, password: str = Form(...)):
+    """회원 탈퇴(D-68) — 플레이스토어 정책상 계정을 만들 수 있으면 앱·웹에서 삭제할 수 있어야 한다."""
+    conn = db()
+    try:
+        user = require_login(conn, request)
+        if not user:
+            return RedirectResponse("/login")
+        ok, err = auth.delete_user(conn, user[0], password)
+        if not ok:
+            resp = RedirectResponse("/me", status_code=303)
+            _set_flash(resp, "err", err)
+            return resp
+        resp = RedirectResponse("/", status_code=303)
+        resp.delete_cookie(auth.COOKIE_NAME)
+        return resp
+    finally:
+        conn.close()
+
+
+@app.get("/privacy")
+def privacy_page(request: Request):
+    """개인정보처리방침(D-68) — 플레이스토어 등록에 공개 주소가 필요하다."""
+    return templates.TemplateResponse(request, "privacy.html", {})
+
+
 @app.post("/me/visibility")
 def me_visibility(request: Request, visible: str = Form("0")):
     conn = db()

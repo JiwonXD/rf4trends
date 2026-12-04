@@ -794,6 +794,21 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1440px·1100px와 모바일 390px에서 각 구역의 왼쪽 좌표를 재서 확인함.
 - **파일**: rf4site/templates/(species·onboarding), rf4site/ui_translations.csv, tools/test_app.py, tools/translation_audit/menu_terms.csv, SCREENS.md
 
+
+### 12-05 · 플레이스토어 등록 준비
+
+`[기능추가]` **개인정보처리방침 페이지와 회원 탈퇴(D-68)**
+
+- 구글 플레이가 요구하는 개인정보처리방침을 `/privacy`에 공개. 모든 화면 푸터와 마이페이지에서 연결.
+- 마이페이지 맨 아래에 회원 탈퇴를 추가. 비밀번호를 확인한 뒤 계정·즐겨찾기·알림 설정·푸시 구독을 삭제.
+- 활성도 제보는 학습 데이터라 지우지 않고 계정과의 연결만 끊음.
+
+`[변경]` **앱 아이콘 교체(D-68)**
+
+- 임시 물고기 도안을 파란 바탕에 흰 물고기 아이콘으로 바꿈. 홈 화면 아이콘·알림 배지에 함께 적용.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과.
+- **파일**: rf4site/app.py, rf4site/auth.py, rf4site/templates/(privacy·me·base·login), rf4site/ui_translations.csv, rf4site/static/(icon-192·icon-512·badge-96), tools/test_app.py, tools/TWA_SETUP.md
+
 ---
 
 ## 부록 — 운영 환경

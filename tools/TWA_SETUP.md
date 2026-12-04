@@ -82,6 +82,7 @@ python app.py
 
 ## 6단계 — 출시
 
+- 플레이 콘솔 '앱 콘텐츠'에 넣을 주소(D-68): 개인정보처리방침 `https://rf4trends.com/privacy`, 계정 삭제 `https://rf4trends.com/privacy#delete`.
 - 신규 개인 개발자 계정은 **비공개 테스트에 테스터 12명 이상, 14일 연속 참여** 후 프로덕션 신청 가능.
 - 웹을 고치면 앱도 그대로 바뀐다. 앱 재빌드는 아이콘·이름·패키지 설정을 바꿀 때만 필요.
-- 아이콘은 `rf4site/static/icon-*.png`(임시 도안). 바꾸면 PWA는 자동 반영, TWA는 `bubblewrap update && bubblewrap build` 후 재업로드.
+- 아이콘은 `rf4site/static/icon-*.png`(D-68). 바꾸면 PWA는 자동 반영, TWA는 `bubblewrap update && bubblewrap build` 후 재업로드.
