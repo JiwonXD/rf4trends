@@ -1,10 +1,10 @@
-{# 어종별 알림 ON/OFF 스위치(D-63) — 누르면 동그라미가 미끄러지며 색이 켜지고, 다시 누르면 꺼진다. 바뀌면 바로 저장.
+{# 어종별 알림 ON/OFF 스위치(D-63) — 누르면 동그라미가 미끄러지며 색이 켜지고, 다시 누르면 꺼진다. 바뀌면 바로 저장. 모양 CSS는 _app_head.html(D-64).
    마이페이지 '어종별 알림 설정' 목록과 어종 상세 알림 줄이 같이 쓴다. switch는 마이페이지 '이 기기에서 알림 받기'도 쓴다. alert_assets()는 페이지에 한 번만. #}
 
 {% macro switch(cls, label, on) -%}
 <button type="button" class="aw {{ cls }}{{ ' on' if on }}" role="switch" aria-checked="{{ 'true' if on else 'false' }}">
   <span class="aw-lbl">{{ label }}</span>
-  <span class="aw-pill"><b class="aw-on">ON</b><b class="aw-off">OFF</b><span class="aw-knob"></span></span>
+  <span class="aw-pill"><span class="aw-knob"></span></span>
 </button>
 {%- endmacro %}
 
@@ -34,30 +34,9 @@
 .a-th input { width: 46px; height: 28px; padding: 0 4px; font-size: 14px; font-weight: 700; text-align: center; color: var(--text);
               background: var(--surface-2); border: 0; border-radius: 8px; }
 .a-th input:focus { outline: 2px solid var(--ok); }
-.aw { --c: var(--accent); --onc: var(--on-accent); }
-/* button.aw.aw — 마이페이지 .card button 스타일(파란 알약 버튼)보다 우선하도록 */
-button.aw.aw { all: unset; display: inline-flex; flex-direction: column; align-items: center; gap: 4px;
-            cursor: pointer; font-size: 12px; color: var(--muted); }
-.aw-lbl:empty { display: none; }
-.aw-pill { position: relative; width: 54px; height: 28px; border-radius: 14px; background: var(--surface-2);
-           border: 1px solid var(--line); box-shadow: inset 0 1px 2px rgba(0,0,0,.12);
-           transition: background .2s, border-color .2s, box-shadow .2s; }
-.aw-pill b { position: absolute; top: 0; line-height: 28px; font-size: 10px; font-weight: 800; letter-spacing: .3px; transition: opacity .2s; }
-.aw-on  { left: 8px; color: var(--onc); opacity: 0; }
-.aw-off { right: 6px; color: var(--faint); }
-.aw-knob { position: absolute; top: 2px; left: 2px; width: 22px; height: 22px; border-radius: 50%;
-           background: linear-gradient(#fdfdfd, #d9dee4); box-shadow: 0 1px 3px rgba(0,0,0,.45);
-           transition: transform .2s cubic-bezier(.3,.7,.4,1); }
-.aw.on { color: var(--text); }
-.aw.on .aw-pill { background: var(--c); border-color: var(--c);
-                  box-shadow: 0 0 10px color-mix(in srgb, var(--c) 35%, transparent); }
-.aw.on .aw-on { opacity: 1; }
-.aw.on .aw-off { opacity: 0; }
-.aw.on .aw-knob { transform: translateX(26px); }
-.aw:focus-visible .aw-pill { outline: 2px solid var(--accent); outline-offset: 2px; }
-button.a-trophy { --c: var(--active); --onc: var(--on-active); }  /* 트로피 노랑 */
-button.a-rare   { --c: var(--strong); --onc: var(--on-strong); }  /* 레어 파랑 */
-button.a-score  { --c: var(--ok); --onc: var(--on-accent); }      /* 활성도 초록 */
+button.a-trophy { --c: var(--active); }  /* 트로피 노랑 */
+button.a-rare   { --c: var(--strong); }  /* 레어 파랑 */
+button.a-score  { --c: var(--ok); }      /* 활성도 초록 */
 .alert-msg { font-size: 12px; min-height: 16px; }
 </style>
 <script>

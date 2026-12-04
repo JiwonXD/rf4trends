@@ -22,10 +22,23 @@
 .count b { color: var(--text); }
 .sp { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); margin: 0; padding: 0 0 0 4px; border-radius: 0; }
 .sp-link { flex: 1; min-width: 0; padding: 14px 4px; font-size: 16px; font-weight: 600; }
+.sp-link { display: flex; align-items: center; gap: 12px; }
+.sp-link img { width: 34px; height: 34px; border-radius: 9px; object-fit: cover; background: var(--surface-2); flex: none; }
 .sp-link:hover { color: var(--accent); }
 .star { border: 0; background: none; font-size: 22px; width: 48px; height: 48px; cursor: pointer; color: var(--faint); }
 .star[data-on="1"] { color: var(--star); }
 #noresult { display: none; text-align: center; color: var(--faint); padding: 30px 0; }
+@media (max-width: 759px) {
+  .search { margin: 0 0 6px; }
+  .search svg { left: 10px; width: 18px; height: 18px; color: var(--faint); }
+  #q { height: 38px; padding-left: 34px; font-size: 17px; border-radius: 11px; background: var(--fill); }
+  #q:focus { box-shadow: none; }
+  .count { padding: 0 4px; margin-bottom: 8px; }
+  .grp > .sp { border-bottom: 0; padding: 0 4px 0 16px; }
+  .sp-link { padding: 9px 0; font-size: 17px; font-weight: 400; }
+  .grp > .sp { --sep-left: 62px; }
+  .star { width: 44px; height: 44px; font-size: 21px; }
+}
 </style>
 {% endblock %}
 {% block content %}
@@ -53,10 +66,10 @@
 </div>
 {% endif %}
 
-<div id="list">
+<div id="list" class="grp">
   {% for sp in species %}
   <div class="row sp" data-name="{{ sp }}" data-search="{{ sp }} {{ tr_name('species', sp) }}">
-    <a class="sp-link tap" href="/species/{{ sp | urlencode }}?window={{ window }}">{{ tr_name('species', sp) }}</a>
+    <a class="sp-link tap" href="/species/{{ sp | urlencode }}?window={{ window }}">{% if fish_icon(sp) %}<img src="{{ fish_icon(sp) }}" alt="" loading="lazy">{% endif %}{{ tr_name('species', sp) }}</a>
     <button class="star tap" data-name="{{ sp }}" data-on="{{ '1' if sp in favorites else '0' }}"
             aria-label="{{ t('즐겨찾기') }}">{{ '★' if sp in favorites else '☆' }}</button>
   </div>

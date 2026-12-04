@@ -20,6 +20,16 @@
   } catch (err) {}
   document.querySelectorAll('[data-up]').forEach(function (a) { a.href = parent || '/'; });
 
+  // iOS식 상단 바(모바일): 스크롤하면 바에 재질을 깔고, 큰 제목이 바 밑으로 사라지면 가운데에 작은 제목
+  function onScroll() {   // 폼 전송 뒤 본문이 통째로 바뀔 수 있어(data-swap) 매번 찾는다
+    var big = document.querySelector('main h1'), nav = document.querySelector('.nav-title');
+    if (nav && big && !nav.textContent) nav.textContent = big.firstChild.textContent.trim();
+    body.classList.toggle('bar-solid', scrollY > 2);
+    body.classList.toggle('title-in', !!big && big.getBoundingClientRect().bottom < 56);
+  }
+  addEventListener('scroll', onScroll, { passive: true });
+  onScroll();
+
   var app = matchMedia('(display-mode: standalone)').matches ||
             matchMedia('(max-width: 759px) and (pointer: coarse)').matches;
 

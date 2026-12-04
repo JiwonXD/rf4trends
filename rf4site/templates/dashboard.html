@@ -26,10 +26,24 @@
   .trend { grid-area: trend; }
   .trend .sec-h { margin-top: 18px; }
   .panels { grid-area: panels; }
-  .tile { width: 184px; } .art { height: 184px; }
+  .tile { width: 88px; } .art { height: 88px; border-radius: 16px; padding: 8px; justify-content: flex-start; }
+  .art .sc { font-size: 20px; } .tile .t { font-size: 13px; text-align: left; }
 }
 /* 모바일: 순위 패널은 순위 탭으로 */
-@media (max-width: 759px) { .panels { display: none; } .sec-h, .lib-head { margin-top: 18px; } }
+@media (max-width: 759px) {
+  .panels { display: none; }
+  .trend .sec-h { margin-top: 8px; }
+  /* 다섯 개가 화면 폭을 꽉 채운다 */
+  .car { gap: 8px; }
+  .tile { flex: 1 1 0; min-width: 0; max-width: calc((100% - 32px) / 5); }
+  .art { height: auto; aspect-ratio: 1; border-radius: 14px; padding: 5px; }
+  .art .sc { font-size: 15px; } .tile .t { font-size: 12px; margin-top: 5px; }
+  .lib-head { margin-top: 28px; }
+  .lib-head h2 { font-size: 22px; font-weight: 700; }
+  .lib-head a { font-size: 15px; font-weight: 500; color: var(--accent); }
+  .lib .chips { margin-bottom: 12px; }
+  .row .s2 { display: none; }   /* 모바일 줄은 제목 + 한 줄 요약만(iOS 목록처럼) */
+}
 </style>
 {% endblock %}
 {% block content %}
@@ -49,9 +63,8 @@
     <div class="car">
     {% for row in active_top %}
       <a class="tile tap st-{{ state_cls[row.state] }}" href="/species/{{ row.species | urlencode }}?window={{ window }}">
-        <div class="art"><span class="k">{{ loop.index }}</span><span class="sc num">{{ row.score }}</span></div>
+        <div class="art">{% if fish_icon(row.species) %}<img class="ic" src="{{ fish_icon(row.species) }}" alt="">{% endif %}<span class="sc num">{{ row.score }}</span></div>
         <div class="t">{{ tr_name('species', row.species) }}</div>
-        <div class="s">{{ t(row.state) }}</div>
       </a>
     {% endfor %}
     </div>
@@ -76,21 +89,23 @@
       <button type="button" class="chip tap" data-filter="{{ st }}">{{ t(st) }}</button>
       {% endfor %}
     </div>
-    <div id="cards">
+    <div id="cards" class="grp">
     {% for c in cards %}
       {% set cls = state_cls[c.state] %}
+      {% set ic = fish_icon(c.species) %}{# 아이콘이 있으면 왼쪽은 아이콘, 점수는 오른쪽 끝으로(D-65) #}
       {% if c.state != '비활성' %}
       <a class="row tap st-{{ cls }}" data-state="{{ c.state }}" href="/species/{{ c.species | urlencode }}?window={{ window }}">
-        <div class="sq num">{{ c.score }}</div>
+        <div class="sq num{{ ' pic' if ic }}">{% if ic %}<img src="{{ ic }}" alt="" loading="lazy">{% else %}{{ c.score }}{% endif %}</div>
         <div class="mid">
           <div class="t">{{ tr_name('species', c.species) }}</div>
           <div class="s"><span class="badge">{{ t(c.state) }}</span> {% if c.top_waterbody %}{{ tr_name('waterbodies', c.top_waterbody) }}{% endif %}{% if c.top_bait %} · {{ tr_name('baits', c.top_bait) }}{% endif %}</div>
           <div class="s2">{{ t("트로피") }} {{ c.n_rare + c.n_trophy }}{{ t("건") }}{% if c.n_rare %} {{ t("(레어") }} {{ c.n_rare }}){% endif %} {{ t("· 일반") }} {{ c.n_normal }}{{ t("건") }} · {{ t("일관성") }} {{ c.consistency }}%{% if c.state == '탐색' %} {{ t("— 미끼 분산") }}{% endif %}</div>
         </div>
+        {% if ic %}<b class="rsc num">{{ c.score }}</b>{% endif %}
       </a>
       {% else %}
       <a class="row tap dim st-off" data-state="{{ c.state }}" href="/species/{{ c.species | urlencode }}?window={{ window }}">
-        <div class="sq">–</div>
+        <div class="sq{{ ' pic' if ic }}">{% if ic %}<img src="{{ ic }}" alt="" loading="lazy">{% else %}–{% endif %}</div>
         <div class="mid">
           <div class="t">{{ tr_name('species', c.species) }}</div>
           <div class="s"><span class="badge">{{ t("비활성") }}</span> {{ t("기록") }} {{ c.n_total }}{{ t("건 —") }} {% if c.low_sample %}{{ t("표본 부족") }}{% else %}{{ t("활성 신호 없음") }}{% endif %}</div>
