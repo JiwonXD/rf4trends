@@ -62,12 +62,12 @@ r = c.get("/", follow_redirects=False)
 check("선호 0개 → 온보딩 리다이렉트", r.status_code in (302,303,307) and "/onboarding" in r.headers["location"])
 
 r = c.get("/onboarding")
-check("온보딩에 어종 목록 표시", r.status_code == 200 and "검은 잉어" in r.text and "대시보드 보기" in r.text)
+check("온보딩에 어종 목록 표시", r.status_code == 200 and "검은 잉어" in r.text and "대시보드" in r.text)
 # 하단 탭(모바일)의 '어종' 탭은 /onboarding을 가리키므로, 버튼 전환 검사는 헤더로 한정
 check("온보딩엔 어종 관리 버튼 없음(헤더 컨텍스트 전환)", "/onboarding?window=" not in r.text.split("</header>")[0])
 _hdr = r.text.split("</header>")[0]
-check("온보딩 헤더 안에 대시보드 보기(id=go) 렌더", 'id="go"' in _hdr and "대시보드 보기" in _hdr)
-check("선호 0종이면 헤더 대시보드 보기 비활성", "opacity:.4; pointer-events:none;" in _hdr)
+check("온보딩 헤더 안에 대시보드(id=go) 렌더", 'id="go"' in _hdr and "대시보드" in _hdr)
+check("선호 0종이면 헤더 대시보드 비활성", "opacity:.4; pointer-events:none;" in _hdr)
 check("하단 고정 바 제거 + 카운트는 검색창 아래", "position:fixed" not in r.text
       and r.text.index('id="q"') < r.text.index('id="count"'))
 from urllib.parse import quote as _quote
@@ -79,7 +79,7 @@ for sp in ["검은 잉어", "타이멘", "무지개 송어", "붕어"]:
 
 r = c.get("/onboarding")
 _hdr = r.text.split("</header>")[0]
-check("선호 등록 후 헤더 대시보드 보기 활성", 'id="go"' in _hdr and "opacity:.4" not in _hdr)
+check("선호 등록 후 헤더 대시보드 활성", 'id="go"' in _hdr and "opacity:.4" not in _hdr)
 
 r = c.get("/")
 t = r.text

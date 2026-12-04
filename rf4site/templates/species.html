@@ -22,7 +22,7 @@
 .sp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 0 40px; align-items: start; }
 .sp-grid section, .sp-grid .col { min-width: 0; }
 .sp-grid .sec-h small { font-weight: 500; }
-.track { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 10px 12px; margin: 0 -12px 2px; border-radius: 12px;
+.track { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 10px 12px; margin: 0 0 2px; border-radius: 12px;
   background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 13%, transparent) var(--share), transparent var(--share)); }
 .track i { font-style: normal; color: var(--muted); font-weight: 800; text-align: center; grid-row: 1 / 3; }
 .track .t { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .track .s { grid-column: 2; font-size: 13px; color: var(--muted); }
@@ -56,6 +56,22 @@
 #label-hint { display: block; font-size: 13px; color: var(--faint); margin-top: 10px; }
 #label-msg { display: block; font-size: 14px; font-weight: 700; margin-top: 6px; min-height: 1em; }
 .grab, .sheet-close, .report-bar, .scrim { display: none; }
+/* 넓은 PC: 상단 블록은 왼쪽 열 폭의 한 줄 — 뒤로·아이콘·이름 | 점수·버튼. 알림 카드가 오른쪽 열 맨 위 */
+@media (min-width: 1200px) {
+  .hero { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto auto; align-items: center; gap: 0 16px; padding: 16px 20px; border-radius: 20px;
+    background: linear-gradient(90deg, color-mix(in srgb, var(--s) 32%, var(--bg)) 0%, color-mix(in srgb, var(--s) 8%, var(--bg)) 100%); }
+  .hero-nav, .hero-ic { grid-row: 1 / 3; margin: 0; }
+  .hero-ic { grid-column: 2; width: 56px; height: 56px; }
+  .hero h1 { grid-column: 3; grid-row: 1; font-size: 28px; align-self: end; }
+  .hero h1:last-of-type:not(:has(+ .meta)) { grid-row: 1 / 3; align-self: center; }
+  .hero .meta { grid-column: 3; grid-row: 2; margin: 0; align-self: start; }
+  .scoreline { grid-column: 4; grid-row: 1 / 3; margin: 0 8px 0 0; }
+  .acts { grid-column: 5; grid-row: 1 / 3; margin: 0; flex-wrap: nowrap; }
+  .hero { margin-bottom: 0; }
+  .scoreline b { font-size: 34px; }
+  .alert-card { margin: 0; }
+  .alert-card ~ .report { margin-top: 12px; }
+}
 @media (max-width: 1023px) { .sp-grid { grid-template-columns: minmax(0, 1fr) 340px; gap: 0 24px; } }
 @media (max-width: 759px) {
   .page-detail main { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
@@ -109,37 +125,27 @@
 {% block content %}
 
 {% set state_cls = {'강한 활성': 'strong', '활성': 'active', '탐색': 'unclear', '비활성': 'off'} %}
-<section class="hero st-{{ state_cls[d.card.state] }}">
-  <div class="hero-nav">
-    <a data-up class="icon-btn tap" href="/?window={{ window }}" aria-label="{{ t('뒤로') }}"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
-  </div>
-  {% if fish_icon(name) %}<img class="hero-ic" src="{{ fish_icon(name) }}" alt="">{% endif %}
-  <h1>{{ tr_name('species', name) }}</h1>
-  {% if d.trophy_str %}
-  <p class="meta">{{ t("트로피") }} {{ d.trophy_str }}{% if d.rare_str %} {{ t("· 레어") }} {{ d.rare_str }}{% endif %}</p>
-  {% endif %}
-  <div class="scoreline">
-    <b class="num">{{ d.card.score if d.card.state != '비활성' else '–' }}</b>
-    <span class="badge">{{ t(d.card.state) }}</span>
-  </div>
-  <div class="acts">
-    <button id="addfav" class="pill tap{{ ' fav-on' if is_favorite }}" data-on="{{ '1' if is_favorite else '0' }}">{{ '★' if is_favorite else '☆' }} {{ t("즐겨찾기") }}</button>
-    <button id="trophy-toggle" class="pill tap">{{ t("트로피만") }}</button>
-  </div>
-</section>
-
-{% if push_enabled %}
-{# 어종 알림(D-61, ON/OFF 스위치·즐겨찾기 무관은 D-63) #}
-{% from "_alert_buttons.html" import alert_buttons, alert_assets with context %}
-<section id="alert-panel" class="alert-card">
-  <div class="hd"><b>{{ t("알림") }}</b><span class="alert-msg"></span><a href="/me/alerts">{{ t("어종별 알림 설정") }} &#8250;</a></div>
-  {{ alert_buttons(name, alert_trophy, alert_rare, alert_threshold) }}
-</section>
-{{ alert_assets() }}
-{% endif %}
 
 <div class="sp-grid">
   <div class="col">
+    <section class="hero st-{{ state_cls[d.card.state] }}">
+      <div class="hero-nav">
+        <a data-up class="icon-btn tap" href="/?window={{ window }}" aria-label="{{ t('뒤로') }}"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+      </div>
+      {% if fish_icon(name) %}<img class="hero-ic" src="{{ fish_icon(name) }}" alt="">{% endif %}
+      <h1>{{ tr_name('species', name) }}</h1>
+      {% if d.trophy_str %}
+      <p class="meta">{{ t("트로피") }} {{ d.trophy_str }}{% if d.rare_str %} {{ t("· 레어") }} {{ d.rare_str }}{% endif %}</p>
+      {% endif %}
+      <div class="scoreline">
+        <b class="num">{{ d.card.score if d.card.state != '비활성' else '–' }}</b>
+        <span class="badge">{{ t(d.card.state) }}</span>
+      </div>
+      <div class="acts">
+        <button id="addfav" class="pill tap{{ ' fav-on' if is_favorite }}" data-on="{{ '1' if is_favorite else '0' }}">{{ '★' if is_favorite else '☆' }} {{ t("즐겨찾기") }}</button>
+        <button id="trophy-toggle" class="pill tap">{{ t("트로피만") }}</button>
+      </div>
+    </section>
     {% if d.card.n_total == 0 %}
     <div class="empty blk-bait" style="margin-top:18px;">
       {{ t("최근 기록 없음") }}{% if window == '6h' %} — <a href="?window=today" style="color:var(--accent);">{{ t("오늘로 넓혀보기") }}</a>{% endif %}
@@ -156,6 +162,15 @@
     {% endif %}
   </div>
   <div class="col">
+    {% if push_enabled %}
+    {# 어종 알림(D-61, ON/OFF 스위치·즐겨찾기 무관은 D-63). PC는 오른쪽 열 맨 위, 모바일은 col이 풀려 상단 블록 바로 아래 #}
+    {% from "_alert_buttons.html" import alert_buttons, alert_assets with context %}
+    <section id="alert-panel" class="alert-card">
+      <div class="hd"><b>{{ t("알림") }}</b><span class="alert-msg"></span><a href="/me/alerts">{{ t("어종별 알림 설정") }} &#8250;</a></div>
+      {{ alert_buttons(name, alert_trophy, alert_rare, alert_threshold) }}
+    </section>
+    {{ alert_assets() }}
+    {% endif %}
     {% if can_label %}
     <div class="scrim" data-scrim="label-panel" data-sheet-close></div>
     <section id="label-panel" class="report" aria-hidden="false">

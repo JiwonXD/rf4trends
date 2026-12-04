@@ -782,6 +782,18 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(test_app에 import 실패 상황 검증 추가).
 - **파일**: rf4site/push.py, rf4site/requirements.txt, tools/TWA_SETUP.md, tools/test_app.py
 
+### 12-05 · PC 어종 상세 상단 정리
+
+`[변경]` **PC 어종 상세 상단 압축과 왼쪽 정렬 수정(D-67)**
+
+- 미끼 순위 줄이 상단 블록보다 왼쪽으로 12px 튀어나오던 것을 바로잡음. 상단 블록·미끼 순위·트로피 기록의 왼쪽 끝이 같은 선에 놓임.
+- 상단 블록을 왼쪽 열 폭의 한 줄로 줄임. 왼쪽에 뒤로·아이콘·이름·트로피 무게, 오른쪽에 점수·상태·즐겨찾기·트로피만 버튼. (창 폭 1200px 이상에서만, 그보다 좁으면 세로 배치)
+- 알림 카드를 오른쪽 열 맨 위로 옮겨 활성도 제보와 같은 폭으로 맞춤.
+- 모바일 화면은 그대로임.
+- 어종 관리 화면의 헤더 버튼 문구를 '대시보드 보기'에서 '대시보드'로 줄임. (영어·러시아어·중국어 번역 포함)
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1440px·1100px와 모바일 390px에서 각 구역의 왼쪽 좌표를 재서 확인함.
+- **파일**: rf4site/templates/(species·onboarding), rf4site/ui_translations.csv, tools/test_app.py, tools/translation_audit/menu_terms.csv, SCREENS.md
+
 ---
 
 ## 부록 — 운영 환경
