@@ -1,65 +1,172 @@
 {% extends "base.html" %}
 {% block title %}{{ tr_name('species', name) }} {{ t("— RF4 트렌드") }}{% endblock %}
+{% block tab %}detail{% endblock %}
+{% block head %}
+<style>
+.hero { padding: 18px 22px 24px; border-radius: 24px; margin-bottom: 8px;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--s) 45%, var(--bg)) 0%, var(--bg) 100%); }
+.hero-nav { display: flex; justify-content: space-between; margin-bottom: 18px; }
+.hero h1 { font-size: 34px; font-weight: 900; letter-spacing: -0.04em; line-height: 1.15; }
+.hero .meta { font-size: 14px; color: var(--muted); margin-top: 4px; }
+.scoreline { display: flex; align-items: baseline; gap: 10px; margin-top: 14px; }
+.scoreline b { font-size: 48px; font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
+.scoreline .badge { font-size: 13px; padding: 2px 10px; }
+.acts { display: flex; gap: 8px; align-items: center; margin-top: 18px; flex-wrap: wrap; }
+.pill { height: 40px; padding: 0 16px; border-radius: 999px; border: 1.5px solid color-mix(in srgb, var(--text) 30%, transparent);
+  background: transparent; display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; cursor: pointer; color: var(--text); }
+.pill.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+.pill.fav-on { color: var(--star); border-color: var(--star); }
+.sp-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 0 40px; align-items: start; }
+.sp-grid section, .sp-grid .col { min-width: 0; }
+.sp-grid .sec-h small { font-weight: 500; }
+.track { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 0 12px; align-items: center; padding: 10px 12px; margin: 0 -12px 2px; border-radius: 12px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--accent) 13%, transparent) var(--share), transparent var(--share)); }
+.track i { font-style: normal; color: var(--muted); font-weight: 800; text-align: center; grid-row: 1 / 3; }
+.track .t { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .track .s { grid-column: 2; font-size: 13px; color: var(--muted); }
+.track .p { grid-row: 1 / 3; grid-column: 3; font-weight: 800; font-size: 15px; }
+.track.on, .place.on, .trow.on { outline: 2px solid var(--accent); outline-offset: -2px; }
+.places { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.place { background: var(--surface); border-radius: 16px; padding: 14px; min-width: 0; }
+.place .t { font-weight: 800; font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.place .s { font-size: 13px; color: var(--muted); margin-top: 2px; }
+.place .sc { font-size: 26px; font-weight: 900; margin-top: 8px; color: var(--s); letter-spacing: -0.03em; }
+.place .sc small { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 4px; letter-spacing: 0; }
+.trow { cursor: pointer; }
+.trow .sq { font-size: 12px; }
+.nothing { font-size: 14px; color: var(--faint); padding: 6px 0; }
+/* 즐겨찾기 어종 알림 ON/OFF (D-61, 스위치는 D-63) */
+.alert-card { background: var(--surface); border-radius: 20px; padding: 14px 18px 16px; margin: 4px 0 8px; }
+.alert-card .hd { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 14px; }
+.alert-card .hd b { font-weight: 800; flex: 1; }
+.alert-card .hd a { font-size: 13px; color: var(--muted); }
+/* 활성도 제보: PC는 오른쪽 패널, 모바일은 아래 고정 버튼 → 바텀 시트 */
+.report { background: var(--surface); border-radius: 20px; padding: 18px; margin-top: 18px; }
+.report h3 { font-size: 19px; font-weight: 800; }
+.report .desc { font-size: 13px; color: var(--muted); margin: 4px 0 12px; }
+.report .target { font-size: 14px; color: var(--muted); margin-bottom: 10px; }
+.report .target b { color: var(--text); }
+.report .chips { flex-wrap: wrap; margin-bottom: 12px; }
+.report .chip { padding: 6px 12px; font-size: 13px; }
+.label-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.label-btn { height: 52px; border-radius: 14px; border: 0; background: var(--surface-2); font-weight: 800; font-size: 16px; color: var(--s); cursor: pointer; }
+.label-btn:disabled { opacity: .4; cursor: not-allowed; }
+#label-hint { display: block; font-size: 13px; color: var(--faint); margin-top: 10px; }
+#label-msg { display: block; font-size: 14px; font-weight: 700; margin-top: 6px; min-height: 1em; }
+.grab, .sheet-close, .report-bar, .scrim, .m-only { display: none; }
+@media (max-width: 1023px) { .sp-grid { grid-template-columns: minmax(0, 1fr) 340px; gap: 0 24px; } }
+@media (max-width: 759px) {
+  .page-detail .topbar { display: none; }
+  .page-detail main { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .m-only { display: inline-flex; }
+  .hero { margin: 0 -16px 4px; border-radius: 0; padding: calc(8px + env(safe-area-inset-top)) 16px 20px; }
+  .hero-nav { margin-bottom: 16px; }
+  .hero-nav .icon-btn { background: color-mix(in srgb, var(--bg) 35%, transparent); }
+  .sp-grid { display: flex; flex-direction: column; align-items: stretch; }
+  .col { display: contents; }
+  .blk-bait { order: 1; } .blk-place { order: 2; } .blk-trophy { order: 3; }
+  .sec-h { margin-top: 20px; }
+  .places { display: flex; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -16px; padding: 0 16px; }
+  .places::-webkit-scrollbar { display: none; }
+  .place { flex: none; width: 190px; scroll-snap-align: start; scroll-margin-left: 16px; }
+  .report { position: fixed; left: 0; right: 0; bottom: 0; z-index: 51; margin: 0; border-radius: 24px 24px 0 0;
+    padding: 10px max(16px, env(safe-area-inset-right)) calc(16px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    max-height: 85vh; overflow-y: auto; overscroll-behavior: contain;
+    transform: translateY(105%); visibility: hidden; transition: transform .28s cubic-bezier(.2,.8,.2,1), visibility 0s .28s; }
+  .report.open { transform: none; visibility: visible; transition: transform .28s cubic-bezier(.2,.8,.2,1); }
+  .grab { display: block; width: 40px; height: 5px; border-radius: 3px; background: var(--faint); opacity: .6; margin: 0 auto 14px; }
+  .sheet-close { display: inline-grid; position: absolute; top: 12px; right: 12px; width: 40px; height: 40px; }
+  .scrim { display: block; position: fixed; inset: 0; z-index: 50; background: var(--scrim); opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .scrim.open { opacity: 1; pointer-events: auto; }
+  .report-bar { display: block; position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+    padding: 18px max(16px, env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    background: linear-gradient(transparent, var(--bg) 30%); }
+  .report-bar button { width: 100%; height: 54px; border-radius: 999px; border: 0; background: var(--accent); color: var(--on-accent); font-weight: 800; font-size: 17px; cursor: pointer; }
+}
+</style>
+{% endblock %}
 {% block content %}
 
 {% set state_cls = {'강한 활성': 'strong', '활성': 'active', '탐색': 'unclear', '비활성': 'off'} %}
-<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; flex-wrap:wrap; gap:10px;">
-  <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-    <a href="/?window={{ window }}" style="color:var(--muted); font-size:18px;">&#8592;</a>
-    <span style="font-size:18px; font-weight:700;">{{ tr_name('species', name) }}</span>
-    <span class="badge b-{{ state_cls[d.card.state] }}">{{ t(d.card.state) }}</span>
-    {% if d.trophy_str %}
-      <span style="font-size:12px; color:var(--faint);">
-        {{ t("트로피") }} {{ d.trophy_str }}{% if d.rare_str %} {{ t("· 레어") }} {{ d.rare_str }}{% endif %}
-      </span>
-    {% endif %}
-    <button id="addfav" class="btn" data-on="{{ '1' if is_favorite else '0' }}"
-            style="font-size:12px; padding:4px 10px;{{ ' color:var(--star);' if is_favorite }}">{{ '★' if is_favorite else '☆' }} {{ t("즐겨찾기") }}</button>
+<section class="hero st-{{ state_cls[d.card.state] }}">
+  <div class="hero-nav">
+    <a data-up class="icon-btn tap" href="/?window={{ window }}" aria-label="{{ t('뒤로') }}"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <span class="m-only">{% include "_theme_btn.html" %}</span>
   </div>
-  <button id="trophy-toggle" class="btn" style="font-size:13px;">{{ t("트로피만") }}</button>
+  <h1>{{ tr_name('species', name) }}</h1>
+  {% if d.trophy_str %}
+  <p class="meta">{{ t("트로피") }} {{ d.trophy_str }}{% if d.rare_str %} {{ t("· 레어") }} {{ d.rare_str }}{% endif %}</p>
+  {% endif %}
+  <div class="scoreline">
+    <b class="num">{{ d.card.score if d.card.state != '비활성' else '–' }}</b>
+    <span class="badge">{{ t(d.card.state) }}</span>
+  </div>
+  <div class="acts">
+    <button id="addfav" class="pill tap{{ ' fav-on' if is_favorite }}" data-on="{{ '1' if is_favorite else '0' }}">{{ '★' if is_favorite else '☆' }} {{ t("즐겨찾기") }}</button>
+    <button id="trophy-toggle" class="pill tap">{{ t("트로피만") }}</button>
+    <nav class="seg m-only">
+      <a href="?window=6h" class="tap{{ ' on' if window == '6h' }}" style="min-height:34px">6h</a>
+      <a href="?window=today" class="tap{{ ' on' if window == 'today' }}" style="min-height:34px">24h</a>
+    </nav>
+  </div>
+</section>
+
+{% if push_enabled %}
+{# 어종 알림(D-61, ON/OFF 스위치·즐겨찾기 무관은 D-63) #}
+{% from "_alert_buttons.html" import alert_buttons, alert_assets with context %}
+<section id="alert-panel" class="alert-card">
+  <div class="hd"><b>{{ t("알림") }}</b><span class="alert-msg"></span><a href="/me/alerts">{{ t("어종별 알림 설정") }} &#8250;</a></div>
+  {{ alert_buttons(name, alert_trophy, alert_rare, alert_threshold) }}
+</section>
+{{ alert_assets() }}
+{% endif %}
+
+<div class="sp-grid">
+  <div class="col">
+    {% if d.card.n_total == 0 %}
+    <div class="empty blk-bait" style="margin-top:18px;">
+      {{ t("최근 기록 없음") }}{% if window == '6h' %} — <a href="?window=today" style="color:var(--accent);">{{ t("오늘로 넓혀보기") }}</a>{% endif %}
+    </div>
+    {% else %}
+    <section class="blk-bait">
+      <h2 class="sec-h">{{ t("미끼 순위") }}<small id="bait-hint"></small></h2>
+      <div id="bait-list"></div>
+    </section>
+    <section class="blk-trophy">
+      <h2 class="sec-h">{{ t("최근 트로피 기록") }}</h2>
+      <div id="trophy-list"></div>
+    </section>
+    {% endif %}
+  </div>
+  <div class="col">
+    {% if can_label %}
+    <div class="scrim" data-scrim="label-panel" data-sheet-close></div>
+    <section id="label-panel" class="report" aria-hidden="false">
+      <div class="grab"></div>
+      <button type="button" class="icon-btn tap sheet-close" data-sheet-close aria-label="{{ t('닫기') }}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+      <h3>{{ t("활성도 제보") }}</h3>
+      <p class="desc">{{ t("주간 기록을 보고 느껴지는 활성도를 제보해주시면 판정 향상에 도움이 됩니다") }}</p>
+      <p class="target"><b id="label-wb">{{ t("이 어종") }}</b> {{ t("판정") }} ({{ '24h' if window == 'today' else '6h' }} {{ t("기준)") }}</p>
+      <div id="label-wbs" class="chips"></div>
+      <div class="label-grid">
+      {% for lb, cls in [('강한 활성','strong'), ('활성','active'), ('탐색','unclear'), ('비활성','off')] %}
+        <button class="label-btn tap st-{{ cls }}" data-label="{{ lb }}">{{ t(lb) }}</button>
+      {% endfor %}
+      </div>
+      <span id="label-hint"></span>
+      <span id="label-msg"></span>
+    </section>
+    {% endif %}
+    {% if d.card.n_total != 0 %}
+    <section class="blk-place">
+      <h2 class="sec-h">{{ t("장소 분포") }} <small>{{ t("· 수역별 활성도") }}</small></h2>
+      <div id="place-list" class="places"></div>
+    </section>
+    {% endif %}
+  </div>
 </div>
 
 {% if can_label %}
-<div id="label-panel" style="display:flex; align-items:center; gap:8px; margin-bottom:8px; flex-wrap:wrap;
-            padding:10px 14px; background:var(--surface); border:1px solid var(--line); border-radius:10px;">
-  <span style="font-size:13px; color:var(--muted); margin-right:4px;">
-    <span id="label-wb">{{ t("이 어종") }}</span> {{ t("판정") }} <span style="color:var(--faint);">({{ '24h' if window == 'today' else '6h' }} {{ t("기준)") }}</span>:
-  </span>
-  {% for lb, cls in [('강한 활성','strong'), ('활성','active'), ('탐색','unclear'), ('비활성','off')] %}
-    <button class="label-btn btn" data-label="{{ lb }}"
-            style="font-size:13px; padding:5px 12px;">{{ t(lb) }}</button>
-  {% endfor %}
-  <span id="label-hint" style="font-size:13px; color:var(--faint); margin-left:6px;"></span>
-  <span id="label-msg" style="font-size:13px; color:var(--ok); margin-left:6px;"></span>
-</div>
-<p style="font-size:12px; color:var(--faint); margin-bottom:16px;">{{ t("주간 기록을 보고 느껴지는 활성도를 제보해주시면 판정 향상에 도움이 됩니다") }}</p>
-{% endif %}
-
-{% if d.card.n_total == 0 %}
-  <div class="empty">
-    {{ t("최근 기록 없음") }}{% if window == '6h' %} — <a href="?window=today" style="color:var(--accent);">{{ t("오늘로 넓혀보기") }}</a>{% endif %}
-  </div>
-{% else %}
-
-<div class="card" style="border-left:none;">
-  <p style="font-size:13px; font-weight:600; color:var(--muted); margin-bottom:10px;">
-    {{ t("미끼 순위") }}<span id="bait-hint" style="color:var(--faint); font-weight:400;"></span>
-  </p>
-  <div id="bait-list"></div>
-</div>
-
-<div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
-  <div class="card" style="border-left:none; margin-bottom:0;">
-    <p style="font-size:13px; font-weight:600; color:var(--muted); margin-bottom:8px;">{{ t("장소 분포") }} <span style="color:var(--faint); font-weight:400;">{{ t("· 수역별 활성도") }}</span></p>
-    <div id="place-list"></div>
-  </div>
-
-  <div class="card" style="border-left:none; margin-bottom:0;">
-    <p style="font-size:13px; font-weight:600; color:var(--muted); margin-bottom:8px;">{{ t("최근 트로피 기록") }}</p>
-    <div id="trophy-list"></div>
-  </div>
-</div>
-
+<div class="report-bar"><button type="button" class="tap" data-sheet-open="label-panel">{{ t("활성도 제보하기") }}</button></div>
 {% endif %}
 
 <script>
@@ -114,15 +221,13 @@ function renderBaits(rs) {
   const ranked = Object.entries(counts).sort((a,b) => b[1]-a[1]).slice(0, 15);
   document.getElementById('bait-hint').textContent =
     (trophyOnly ? ' — ' + t('트로피이상만') : '') + (filter && filter.type==='waterbody' ? ' · '+trName('waterbodies', filter.value) : '');
-  if (!ranked.length) { el.innerHTML = '<p style="font-size:13px;color:var(--faint);">' + esc(t('기록 없음')) + '</p>'; return; }
+  if (!ranked.length) { el.innerHTML = '<p class="nothing">' + esc(t('기록 없음')) + '</p>'; return; }
   el.innerHTML = ranked.map(([bait, n], i) => {
     const share = Math.round(n*100/total);
     const active = filter && filter.type==='bait' && filter.value===bait;
-    return `<div class="bait-row" data-bait="${esc(bait)}" style="display:flex;align-items:center;gap:10px;padding:6px 4px;cursor:pointer;border-radius:6px;${active?'background:var(--surface-2);':''}${i<ranked.length-1?'border-bottom:1px solid var(--line);':''}">
-      <span style="width:20px;font-size:13px;color:var(--faint);">${i+1}</span>
-      <span style="flex:1;font-size:14px;">${esc(trName('baits', bait))}</span>
-      <div style="width:120px;height:7px;background:var(--surface-2);border-radius:4px;"><div style="width:${share}%;height:100%;background:var(--accent);border-radius:4px;"></div></div>
-      <span style="width:78px;text-align:right;font-size:13px;color:var(--muted);">${n}${esc(t('건'))} · ${share}%</span>
+    return `<div class="track bait-row tap${active?' on':''}" data-bait="${esc(bait)}" style="--share:${share}%">
+      <i class="num">${i+1}</i><span class="t">${esc(trName('baits', bait))}</span>
+      <span class="s num">${n}${esc(t('건'))}</span><span class="p num">${share}%</span>
     </div>`;
   }).join('');
   el.querySelectorAll('.bait-row').forEach(row =>
@@ -135,14 +240,14 @@ function renderPlaces(rs) {
   for (const wb of HABITAT_WBS) counts[wb] = 0;   // 서식 수역은 기록 없어도 0건으로 표시
   for (const r of rs) counts[r.waterbody] = (counts[r.waterbody] || 0) + 1;
   const ranked = Object.entries(counts).sort((a,b) => b[1]-a[1]).slice(0, 10);
-  if (!ranked.length) { el.innerHTML = '<p style="font-size:13px;color:var(--faint);">' + esc(t('기록 없음')) + '</p>'; return; }
+  if (!ranked.length) { el.innerHTML = '<p class="nothing">' + esc(t('기록 없음')) + '</p>'; return; }
   el.innerHTML = ranked.map(([wb, n]) => {
     const sc = WATER_SCORES[wb] || {score:0, state:'비활성'};
     const active = filter && filter.type==='waterbody' && filter.value===wb;
-    return `<div class="place-row" data-wb="${esc(wb)}" style="display:flex;justify-content:space-between;align-items:center;padding:5px 4px;font-size:14px;cursor:pointer;border-radius:6px;${active?'background:var(--surface-2);':''}">
-      <span style="display:flex;align-items:center;gap:8px;">${esc(trName('waterbodies', wb))}
-        <span class="badge b-${STATE_CLS[sc.state]}" style="font-size:11px;">${esc(t(sc.state))}</span></span>
-      <span style="color:var(--muted);">${esc(t('활성도'))} ${sc.score} · ${n}${esc(t('건'))}</span>
+    return `<div class="place place-row tap st-${STATE_CLS[sc.state]}${active?' on':''}" data-wb="${esc(wb)}">
+      <div class="t">${esc(trName('waterbodies', wb))}</div>
+      <div class="s"><span class="badge">${esc(t(sc.state))}</span> ${n}${esc(t('건'))}</div>
+      <div class="sc num">${sc.score}<small>${esc(t('활성도'))}</small></div>
     </div>`;
   }).join('');
   el.querySelectorAll('.place-row').forEach(row =>
@@ -155,12 +260,13 @@ function renderTrophies(rs) {
   // 트로피 이상만, 최신순
   const trs = rs.filter(r => r.tier === 'trophy' || r.tier === 'rare')
                 .sort((a,b) => (a.date < b.date ? 1 : -1)).slice(0, 8);
-  if (!trs.length) { el.innerHTML = '<p style="font-size:13px;color:var(--faint);">' + esc(t('시간창 내 트로피 기록 없음')) + '</p>'; return; }
+  if (!trs.length) { el.innerHTML = '<p class="nothing">' + esc(t('시간창 내 트로피 기록 없음')) + '</p>'; return; }
   el.innerHTML = trs.map((r, i) => {
     const active = filter && filter.type==='record' && filter.value===r;
-    return `<div class="trophy-row" data-idx="${i}" style="display:flex;justify-content:space-between;padding:5px 4px;font-size:13px;cursor:pointer;border-radius:6px;${active?'background:var(--surface-2);':''}">
-      <span>${esc(r.weight)}${r.tier==='rare'?' <span class="badge b-rare" style="font-size:11px;">' + esc(t('레어')) + '</span>':''}</span>
-      <span style="color:var(--faint);">${esc(r.date)} KST · ${esc(trName('waterbodies', r.waterbody))} · ${esc(trName('baits', r.bait||'-'))}</span>
+    return `<div class="row trow trophy-row tap${active?' on':''}" data-idx="${i}">
+      <div class="sq ${r.tier==='rare'?'st-strong':'st-active'}">${esc(t(r.tier==='rare'?'레어':'트로피'))}</div>
+      <div class="mid"><div class="t num">${esc(r.weight)}</div>
+      <div class="s">${esc(r.date)} KST · ${esc(trName('waterbodies', r.waterbody))} · ${esc(trName('baits', r.bait||'-'))}</div></div>
     </div>`;
   }).join('');
   el.querySelectorAll('.trophy-row').forEach(row =>
@@ -188,14 +294,19 @@ function updateLabelSection() {
   } else {
     labelWb = null;
   }
+  // 제보할 수역 칩 — 장소 분포의 수역 선택과 같은 상태(filter)를 바꾼다. 시트 안에서도 고를 수 있게.
+  const chipsEl = document.getElementById('label-wbs');
+  chipsEl.innerHTML = wbs.length > 1 ? wbs.map(wb =>
+    `<button type="button" class="chip tap${wb===labelWb?' on':''}" data-wb="${esc(wb)}">${esc(trName('waterbodies', wb))}</button>`).join('') : '';
+  chipsEl.querySelectorAll('.chip').forEach(c => c.addEventListener('click', () => toggleFilter('waterbody', c.dataset.wb)));
   if (labelWb) {
     wbEl.textContent = trName('waterbodies', labelWb);
     hintEl.textContent = '';
-    btns.forEach(b => { b.disabled = false; b.style.opacity = ''; b.style.cursor = ''; });
+    btns.forEach(b => { b.disabled = false; });
   } else {
     wbEl.textContent = t('이 어종');
-    hintEl.textContent = wbs.length ? t('장소 분포에서 기록 있는 수역을 선택하세요') : t('기록 없음');
-    btns.forEach(b => { b.disabled = true; b.style.opacity = '0.4'; b.style.cursor = 'not-allowed'; });
+    hintEl.textContent = wbs.length ? t('제보할 수역을 고르세요') : t('기록 없음');
+    btns.forEach(b => { b.disabled = true; });
   }
 }
 
@@ -217,8 +328,7 @@ const tt = document.getElementById('trophy-toggle');
 if (tt) tt.addEventListener('click', () => {
   trophyOnly = !trophyOnly;
   tt.textContent = t('트로피만') + (trophyOnly ? ' ✓' : '');
-  tt.style.background = trophyOnly ? 'var(--surface-2)' : '';
-  tt.style.fontWeight = trophyOnly ? '600' : '';
+  tt.classList.toggle('on', trophyOnly);
   render();
 });
 if (RECORDS.length) render();
@@ -259,7 +369,7 @@ addfav.addEventListener('click', async () => {
   if (!res.ok) return;
   addfav.dataset.on = on ? '0' : '1';
   addfav.textContent = (on ? '☆' : '★') + ' ' + t('즐겨찾기');
-  addfav.style.color = on ? '' : 'var(--star)';
+  addfav.classList.toggle('fav-on', !on);
 });
 </script>
 

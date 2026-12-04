@@ -12,13 +12,18 @@ from pathlib import Path
 from urllib.parse import quote, unquote
 
 import uvicorn
-from fastapi import FastAPI, Request, Form
-from fastapi.responses import RedirectResponse, JSONResponse
+from fastapi import FastAPI, Request, Form, Body
+from fastapi.responses import RedirectResponse, JSONResponse, FileResponse
+from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 BASE_DIR = Path(__file__).parent
 DB_PATH = Path(os.environ.get("RF4_DB", BASE_DIR / "rf4.db"))
 TROPHY_CSV = BASE_DIR / "trophy_weights.csv"
+STATIC_DIR = BASE_DIR / "static"
+# TWA(플레이스토어 앱) 패키지명 — Bubblewrap 기본값(도메인 역순 + .twa). 앱을 이 이름으로 만들어야
+# /.well-known/assetlinks.json이 사이트와 앱을 연결한다(D-61).
+TWA_PACKAGE = "com.rf4trends.twa"
 COLLECT_INTERVAL_MIN = 15
 # /me의 1회성 안내 메시지 쿠키(D-52) — 쿼리 파라미터 반사(임의 문구 주입) 대신 짧게 사는 쿠키로 전달.
 FLASH_COOKIE = "rf4_flash"
@@ -30,6 +35,7 @@ import auth
 import labels as labels_mod
 import maintenance
 import i18n
+import push
 
 
 def _load_species_master(conn):
@@ -65,6 +71,8 @@ def _collect_loop(stop_event):
             conn.execute("PRAGMA journal_mode=WAL")
             conn.executescript(collector.SCHEMA)
             print(f"\n===== 수집 시작 {datetime.now():%m-%d %H:%M:%S} =====")
+            # 이번 사이클에 새로 들어온 기록을 가려내는 기준(푸시 알림, D-61). first_seen과 같은 UTC·공백 포맷.
+            cycle_start = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
             try:
                 collector.collect(conn)
                 unknown = [r[0] for r in conn.execute(
@@ -75,11 +83,19 @@ def _collect_loop(stop_event):
                 print(f"[수집 실패] {e}")
 
             # 수집 성공 여부와 무관하게 점수 사전계산은 실행 (D-53, 시간창 롤링 신선도 유지)
+            prev_scores = scoring._store   # 활성도 임계값 '넘는 순간' 판정용 직전 사이클 점수(D-61)
             try:
                 n = scoring.refresh_scores(conn)
                 print(f"[점수 사전계산] {n}종 완료")
             except Exception as e:
                 print(f"[점수 사전계산 실패] {e}")
+
+            try:
+                sent = push.notify_cycle(conn, cycle_start, prev_scores, scoring._store)
+                if sent:
+                    print(f"[푸시] {sent}건 전송")
+            except Exception as e:
+                print(f"[푸시 실패] {e}")
         except Exception as e:
             print(f"[수집 준비 실패] {e}")
         finally:
@@ -106,6 +122,7 @@ async def lifespan(app):
     conn = sqlite3.connect(DB_PATH, timeout=30)
     conn.executescript(collector.SCHEMA)
     _load_species_master(conn)
+    push.init_db(conn)
     conn.close()
 
     stop_event = threading.Event()
@@ -117,6 +134,7 @@ async def lifespan(app):
 
 
 app = FastAPI(title="RF4 선호 어종 대시보드", lifespan=lifespan)
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(BASE_DIR / "templates"), context_processors=[i18n.context])
 # tojson 필터가 한글을 \uXXXX로 이스케이프하지 않고 그대로 출력하도록 (HTML 가독성)
 templates.env.policies["json.dumps_kwargs"] = {"ensure_ascii": False, "sort_keys": True}
@@ -127,6 +145,7 @@ def db():
     conn.execute("PRAGMA journal_mode=WAL")
     auth.init_db(conn)
     labels_mod.init_db(conn)
+    push.init_db(conn)
     return conn
 
 
@@ -153,6 +172,29 @@ def require_login(conn, request):
     return auth.current_user(conn, request)
 
 
+@app.get("/manifest.webmanifest")
+def manifest():
+    return FileResponse(STATIC_DIR / "manifest.webmanifest", media_type="application/manifest+json")
+
+
+@app.get("/sw.js")
+def service_worker():
+    # 서비스워커는 자기 경로의 디렉터리까지만 맡으므로 사이트 전체를 위해 루트에서 서빙한다(D-61).
+    return FileResponse(STATIC_DIR / "sw.js", media_type="text/javascript")
+
+
+@app.get("/.well-known/assetlinks.json")
+def assetlinks():
+    """TWA 앱이 주소창 없이 사이트를 띄우려면 앱 서명 인증서 지문을 여기 공개해야 한다(D-61).
+    RF4_TWA_SHA256: 쉼표로 구분한 SHA-256 지문(플레이 콘솔 '앱 무결성'의 앱 서명 키 + 직접 빌드 테스트용 키)."""
+    fingerprints = [f.strip() for f in os.environ.get("RF4_TWA_SHA256", "").split(",") if f.strip()]
+    return JSONResponse([{
+        "relation": ["delegate_permission/common.handle_all_urls"],
+        "target": {"namespace": "android_app", "package_name": TWA_PACKAGE,
+                   "sha256_cert_fingerprints": fingerprints},
+    }])
+
+
 @app.post("/language")
 def set_language(request: Request, language: str = Form(...), next: str = Form("/")):
     if language not in i18n.LANGUAGES:
@@ -166,6 +208,37 @@ def set_language(request: Request, language: str = Form(...), next: str = Form("
     resp.set_cookie(i18n.COOKIE_NAME, language, max_age=365 * 24 * 60 * 60,
                     httponly=True, secure=auth.COOKIE_SECURE, samesite="lax")
     return resp
+
+
+def _panel_context(conn, uid, window):
+    """순위 패널 데이터(리더보드·즐겨찾기 TOP·최다 제보·지금 뜨는 어종).
+    대시보드와 모바일 순위 탭(/ranks)이 함께 쓴다. uid가 None이면 비로그인."""
+    since = scoring.week_start_utc().strftime("%Y-%m-%d %H:%M:%S")
+    ranking = labels_mod.weekly_ranking(conn, since, auth.ADMIN_USERNAME)
+    leaderboard = [
+        {"rank": i + 1, "name": r["nickname"], "count": r["count"], "is_me": r["user_id"] == uid}
+        for i, r in enumerate(ranking[:10])
+    ]
+    my_count = labels_mod.my_activity(conn, uid, since) if uid else 0
+    my_rank_num = next((i + 1 for i, r in enumerate(ranking) if r["user_id"] == uid), None)
+    my_in_top = any(row["is_me"] for row in leaderboard)
+    my_rank = {"count": my_count, "rank": my_rank_num} if (my_count > 0 and not my_in_top) else None
+
+    fav_top = [{"species": r[0], "count": r[1]} for r in conn.execute(
+        "SELECT species, COUNT(*) FROM favorites GROUP BY species ORDER BY COUNT(*) DESC, species ASC LIMIT 5")]
+    reported_top = labels_mod.top_reported_species(conn, since, auth.ADMIN_USERNAME, 5)
+    active_top = scoring.top_active(window, 5)
+    # 비로그인은 닉네임 안내 대상이 아니므로 True로 둬서 안내를 숨긴다.
+    has_nickname = bool(auth.get_profile(conn, uid)["nickname"]) if uid else True
+
+    return {
+        "leaderboard": leaderboard,
+        "my_rank": my_rank,
+        "fav_top": fav_top,
+        "reported_top": reported_top,
+        "active_top": active_top,
+        "has_nickname": has_nickname,
+    }
 
 
 @app.get("/")
@@ -187,36 +260,31 @@ def dashboard(request: Request, window: str = "today"):
         else:
             cards = scoring.all_cards(window)
 
-        since = scoring.week_start_utc().strftime("%Y-%m-%d %H:%M:%S")
-        ranking = labels_mod.weekly_ranking(conn, since, auth.ADMIN_USERNAME)
-        leaderboard = [
-            {"rank": i + 1, "name": r["nickname"], "count": r["count"], "is_me": r["user_id"] == uid}
-            for i, r in enumerate(ranking[:10])
-        ]
-        my_count = labels_mod.my_activity(conn, uid, since) if user else 0
-        my_rank_num = next((i + 1 for i, r in enumerate(ranking) if r["user_id"] == uid), None)
-        my_in_top = any(row["is_me"] for row in leaderboard)
-        my_rank = {"count": my_count, "rank": my_rank_num} if (my_count > 0 and not my_in_top) else None
-
-        fav_top = [{"species": r[0], "count": r[1]} for r in conn.execute(
-            "SELECT species, COUNT(*) FROM favorites GROUP BY species ORDER BY COUNT(*) DESC, species ASC LIMIT 5")]
-        reported_top = labels_mod.top_reported_species(conn, since, auth.ADMIN_USERNAME, 5)
-        active_top = scoring.top_active(window, 5)
-        # 비로그인은 닉네임 안내 대상이 아니므로 True로 둬서 안내를 숨긴다.
-        has_nickname = bool(auth.get_profile(conn, uid)["nickname"]) if user else True
-
         return templates.TemplateResponse(request, "dashboard.html", {
             "cards": cards,
             "window": window,
             "has_data": bool(has_data),
             "last_collected": last_collected(conn),
             "username": username,
-            "leaderboard": leaderboard,
-            "my_rank": my_rank,
-            "fav_top": fav_top,
-            "reported_top": reported_top,
-            "active_top": active_top,
-            "has_nickname": has_nickname,
+            **_panel_context(conn, uid, window),
+        })
+    finally:
+        conn.close()
+
+
+@app.get("/ranks")
+def ranks_page(request: Request, window: str = "today"):
+    """모바일 순위 탭 — PC 대시보드 아래쪽 패널들을 한 화면에 모은다."""
+    window = norm_window(window)
+    conn = db()
+    try:
+        user = require_login(conn, request)
+        uid, username = user if user else (None, None)
+        return templates.TemplateResponse(request, "ranks.html", {
+            "window": window,
+            "last_collected": last_collected(conn),
+            "username": username,
+            **_panel_context(conn, uid, window),
         })
     finally:
         conn.close()
@@ -259,12 +327,20 @@ def species_page(request: Request, name: str, window: str = "today"):
         is_favorite = conn.execute(
             "SELECT 1 FROM favorites WHERE user_id = ? AND species = ?",
             (uid, name)).fetchone()
+        alert = conn.execute(
+            "SELECT rare, threshold, trophy FROM alert_settings WHERE user_id = ? AND species = ?",
+            (uid, name)).fetchone()
         return templates.TemplateResponse(request, "species.html", {
             "d": detail,
             "detail_names": i18n.detail_names(detail, i18n.language(request)),
             "name": name,
             "window": window,
             "is_favorite": bool(is_favorite),
+            # 알림 설정 패널(D-61) — 로그인 + 서버에 VAPID 키가 있을 때만. D-63부터 즐겨찾기가 아니어도 켤 수 있다.
+            "push_enabled": bool(user) and push.enabled(),
+            "alert_rare": bool(alert and alert[0]),
+            "alert_threshold": alert[1] if alert else None,
+            "alert_trophy": bool(alert and alert[2]),
             "last_collected": last_collected(conn),
             "username": username,
             # 라벨 버튼 노출 여부. 현재는 모든 로그인 유저 허용(비로그인은 숨김).
@@ -301,6 +377,101 @@ def remove_favorite(request: Request, name: str):
                      (user[0], name))
         conn.commit()
         return JSONResponse({"ok": True, "favorite": False})
+    finally:
+        conn.close()
+
+
+@app.post("/api/push/subscription")
+def push_subscribe(request: Request, sub: dict = Body(...)):
+    """이 기기의 푸시 구독 저장(D-61). sub는 브라우저 PushSubscription.toJSON() 그대로."""
+    conn = db()
+    try:
+        user = require_login(conn, request)
+        if not user:
+            return JSONResponse({"ok": False, "error": i18n.translate("로그인 필요", i18n.language(request))}, status_code=401)
+        endpoint = sub.get("endpoint", "")
+        keys = sub.get("keys") or {}
+        # 서버가 이 주소로 POST를 보내므로 https 푸시 서비스 주소만 받는다.
+        if not (endpoint.startswith("https://") and keys.get("p256dh") and keys.get("auth")):
+            return JSONResponse({"ok": False}, status_code=400)
+        conn.execute(
+            """INSERT INTO push_subscriptions (endpoint, user_id, p256dh, auth, lang) VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(endpoint) DO UPDATE SET user_id = excluded.user_id, p256dh = excluded.p256dh,
+               auth = excluded.auth, lang = excluded.lang""",
+            (endpoint, user[0], keys["p256dh"], keys["auth"], i18n.language(request)))
+        conn.commit()
+        return JSONResponse({"ok": True})
+    finally:
+        conn.close()
+
+
+@app.delete("/api/push/subscription")
+def push_unsubscribe(request: Request, sub: dict = Body(...)):
+    conn = db()
+    try:
+        user = require_login(conn, request)
+        if not user:
+            return JSONResponse({"ok": False, "error": i18n.translate("로그인 필요", i18n.language(request))}, status_code=401)
+        conn.execute("DELETE FROM push_subscriptions WHERE endpoint = ? AND user_id = ?",
+                     (sub.get("endpoint", ""), user[0]))
+        conn.commit()
+        return JSONResponse({"ok": True})
+    finally:
+        conn.close()
+
+
+@app.post("/api/alerts/{name}")
+def set_alert(request: Request, name: str, setting: dict = Body(...)):
+    """어종별 알림 설정(D-61, 트로피 D-63). setting: {trophy: bool, rare: bool, threshold: 1~100 숫자 또는 null(끔)}."""
+    conn = db()
+    try:
+        user = require_login(conn, request)
+        if not user:
+            return JSONResponse({"ok": False, "error": i18n.translate("로그인 필요", i18n.language(request))}, status_code=401)
+        threshold = setting.get("threshold")
+        if threshold is not None and not (isinstance(threshold, (int, float)) and 1 <= threshold <= 100):
+            return JSONResponse({"ok": False, "error": i18n.translate("활성도 기준은 1~100 사이로 입력해 주세요.", i18n.language(request))}, status_code=400)
+        conn.execute(
+            """INSERT INTO alert_settings (user_id, species, rare, trophy, threshold) VALUES (?, ?, ?, ?, ?)
+               ON CONFLICT(user_id, species) DO UPDATE SET rare = excluded.rare, trophy = excluded.trophy,
+               threshold = excluded.threshold""",
+            (user[0], name, 1 if setting.get("rare") else 0, 1 if setting.get("trophy") else 0, threshold))
+        conn.commit()
+        return JSONResponse({"ok": True})
+    finally:
+        conn.close()
+
+
+@app.post("/api/alert-bulk")
+def set_alert_bulk(request: Request, req: dict = Body(...)):
+    """여러 어종의 알림 하나를 한꺼번에 켜고 끈다(D-63). req: {species: [...], kind: trophy|rare|threshold, on: bool,
+    threshold: 1~100(kind가 threshold이고 on일 때)}. 활성도를 켤 때 이미 켜진 어종은 원래 기준점수를 둔다."""
+    conn = db()
+    try:
+        user = require_login(conn, request)
+        if not user:
+            return JSONResponse({"ok": False, "error": i18n.translate("로그인 필요", i18n.language(request))}, status_code=401)
+        kind, on, names = req.get("kind"), bool(req.get("on")), req.get("species") or []
+        threshold = req.get("threshold")
+        if kind not in ("trophy", "rare", "threshold") or not isinstance(names, list):
+            return JSONResponse({"ok": False}, status_code=400)
+        if kind == "threshold" and on and not (isinstance(threshold, (int, float)) and 1 <= threshold <= 100):
+            return JSONResponse({"ok": False, "error": i18n.translate("활성도 기준은 1~100 사이로 입력해 주세요.", i18n.language(request))}, status_code=400)
+        if kind == "threshold":
+            sql = ("UPDATE alert_settings SET threshold = COALESCE(threshold, ?) WHERE user_id = ? AND species = ?"
+                   if on else "UPDATE alert_settings SET threshold = NULL WHERE user_id = ? AND species = ?")
+            args = (threshold,) if on else ()
+        else:
+            sql = f"UPDATE alert_settings SET {kind} = ? WHERE user_id = ? AND species = ?"
+            args = (1 if on else 0,)
+        known = {r[0] for r in conn.execute("SELECT species FROM species_master")}
+        for name in names:
+            if name not in known:
+                continue
+            conn.execute("INSERT OR IGNORE INTO alert_settings (user_id, species) VALUES (?, ?)", (user[0], name))
+            conn.execute(sql, args + (user[0], name))
+        conn.commit()
+        return JSONResponse({"ok": True})
     finally:
         conn.close()
 
@@ -391,6 +562,7 @@ def me_page(request: Request):
             "username": profile["username"],
             "nickname": profile["nickname"],
             "leaderboard_visible": profile["leaderboard_visible"],
+            "vapid_public_key": push.public_key(),
             "ok": ok,
             "err": err,
             "window": "today",
@@ -399,6 +571,36 @@ def me_page(request: Request):
         if flash:
             resp.delete_cookie(FLASH_COOKIE)
         return resp
+    finally:
+        conn.close()
+
+
+def _alert_rows(conn, uid):
+    """전 어종의 (species, trophy, rare, threshold, is_favorite). 설정이 없는 어종은 전부 꺼진 상태(D-63)."""
+    return conn.execute(
+        """SELECT m.species, COALESCE(a.trophy, 0), COALESCE(a.rare, 0), a.threshold, f.species IS NOT NULL
+           FROM species_master m
+           LEFT JOIN alert_settings a ON a.user_id = ? AND a.species = m.species
+           LEFT JOIN favorites f ON f.user_id = ? AND f.species = m.species
+           ORDER BY m.species""", (uid, uid)).fetchall()
+
+
+@app.get("/me/alerts")
+def alerts_page(request: Request):
+    """어종별 알림 설정(D-63) — 어종마다 트로피·레어·활성도 ON/OFF 스위치. 검색·즐겨찾기만·켜 둔 것만 거르기와
+    보이는 어종 한꺼번에 켜기·끄기(/api/alert-bulk)."""
+    conn = db()
+    try:
+        user = require_login(conn, request)
+        if not user:
+            return RedirectResponse("/login")
+        if not push.enabled():
+            return RedirectResponse("/me")
+        rows = _alert_rows(conn, user[0])
+        return templates.TemplateResponse(request, "alerts.html", {
+            "rows": rows, "has_favorites": any(r[4] for r in rows),
+            "username": user[1], "window": "today", "last_collected": last_collected(conn),
+        })
     finally:
         conn.close()
 

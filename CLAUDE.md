@@ -26,7 +26,9 @@
   - `labels.py` — 라벨 수집 + 활성도 스냅샷 박제 (ML 학습 데이터)
   - `auth.py` — 회원 인증
   - `maintenance.py` — 7일 초과분을 archive.db의 bait_records로 분리
-  - `templates/` — base/dashboard/species/login/onboarding
+  - `push.py` — 웹 푸시 알림(D-61). 구독·어종별 알림 설정 테이블, 수집 사이클 끝 `notify_cycle` 판정. RFC 8291/8292 직접 구현(pywebpush 미사용). 키는 `RF4_VAPID_PRIVATE`, 없으면 기능 꺼짐
+  - `static/` — PWA manifest·서비스워커(`/sw.js`로 루트 서빙)·아이콘. TWA 빌드·출시는 tools/TWA_SETUP.md
+  - `templates/` — base/dashboard/species/login/onboarding/me/ranks/alerts + 공통 조각(`_app_head`·`_tabbar`·`_alert_buttons` 등)
 
 ## 디렉토리 구조
 
@@ -58,7 +60,7 @@ cd tools && python test_app.py && python test_auth.py && python test_labels.py &
 
 ## 작업 방식 (이 프로젝트의 일하는 법)
 
-- **결정은 PRD.md에 D-번호로 기록.** 무엇을·왜 + 근거. 현재 D-60까지 있음. 새 결정은 다음 번호로.
+- **결정은 PRD.md에 D-번호로 기록.** 무엇을·왜 + 근거. 현재 D-63까지 있음. 새 결정은 다음 번호로.
 - **패치노트는 PATCHNOTE_STYLE.md 형식으로.** 업데이트 내역을 md에 쓸 때(README 개발 변천사 등)는 `[태그]` + **한 줄 제목** + 대시 불릿 구조를 지킨다. 제목 줄에 설명을 이어붙이지 않는 것이 핵심.
 - **판단의 서사는 EXPERIENCES.md에 기록.** PRD가 "개별 결정"이라면 EXPERIENCES.md는 "결정들이 어떻게 연결됐나"의 이야기 — 기능을 만들었더니 실제 문제가 드러났고, 과거 기능과 상충해 어떤 근거로 풀었고, 그게 다음으로 어떻게 이어졌는지. 포트폴리오에서 사고력을 보여주는 핵심 자료. 의미 있는 판단/상충이 있을 때만(사소한 건 PRD로 충분).
 - **코드 변경 후 반드시 네 스위트 통과 확인.** (tools에서: test_app·test_auth·test_labels·test_scoring)

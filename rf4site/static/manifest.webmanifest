@@ -1,0 +1,17 @@
+{
+  "name": "RF4 트렌드",
+  "short_name": "RF4 트렌드",
+  "description": "러시안피싱4 선호 어종 활성도 대시보드",
+  "lang": "ko",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0d141d",
+  "theme_color": "#0d141d",
+  "icons": [
+    {"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "/static/badge-96.png", "sizes": "96x96", "type": "image/png", "purpose": "monochrome"}
+  ]
+}

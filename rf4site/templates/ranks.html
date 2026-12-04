@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{{ t("순위") }} {{ t("— RF4 트렌드") }}{% endblock %}
+{% block tab %}ranks{% endblock %}
+{% block head %}
+<style>
+.ranks { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: start; }
+.page-title { font-size: 28px; font-weight: 900; letter-spacing: -0.03em; margin: 6px 0 14px; }
+</style>
+{% endblock %}
+{% block content %}
+{% set state_cls = {'강한 활성': 'strong', '활성': 'active', '탐색': 'unclear', '비활성': 'off'} %}
+<h1 class="page-title">{{ t("순위") }}</h1>
+<div class="ranks">
+  <section class="panel">
+    <h2>{{ t("지금 뜨는 어종") }}</h2><p class="lb-sub">{{ t("활성도 점수 기준") }}</p>
+    {% if active_top %}
+    <ol class="rank-list">
+    {% for row in active_top %}
+      <li><a class="rank tap st-{{ state_cls[row.state] }}" href="/species/{{ row.species | urlencode }}?window={{ window }}">
+        <i class="num">{{ loop.index }}</i><span class="t">{{ tr_name('species', row.species) }}</span><span class="badge">{{ t(row.state) }}</span><b class="num">{{ row.score }}</b>
+      </a></li>
+    {% endfor %}
+    </ol>
+    {% else %}<div class="lb-empty">{{ t("지금은 뜨는 어종이 없어요") }}</div>{% endif %}
+  </section>
+  {% include "_panels.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,43 @@
+{# 순위 패널 3종 — PC 대시보드 아래쪽과 모바일 순위 탭(/ranks)이 함께 쓴다. #}
+<section class="panel">
+  <h2>{{ t("이번 주 리더보드") }}</h2><p class="lb-sub">{{ t("매주 월 04:00 초기화") }}{% if lang == "ko" %} KST{% endif %}</p>
+  {% if leaderboard %}
+  <ol class="rank-list">
+  {% for row in leaderboard %}
+    <li class="rank{% if row.rank<=3 %} medal-{{row.rank}}{% endif %}{% if row.is_me %} me{% endif %}">
+      <i class="num">{{row.rank}}</i><span class="t">{{row.name}}</span><b class="num">{{row.count}}{{ t("회") }}</b>
+    </li>
+  {% endfor %}
+  </ol>
+  {% else %}
+  <div class="lb-empty">{{ t("아직 제보가 없어요") }}</div>
+  {% endif %}
+  {% if my_rank %}<div class="lb-me-row">{{ t("나 ·") }} {{my_rank.count}}{{ t("회") }}{% if my_rank.rank %} ({{my_rank.rank}}{{ t("위)") }}{% endif %}</div>{% endif %}
+  {% if not has_nickname %}<p class="lb-sub" style="margin-top:8px;"><a href="/me" style="color:var(--accent);">{{ t("마이페이지") }}</a>{{ t("에서 닉네임을 설정하면 리더보드에 등록됩니다") }}</p>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>{{ t("이번 주 최다 제보 어종") }}</h2>
+  {% if reported_top %}
+  <ol class="rank-list">
+  {% for row in reported_top %}
+    <li><a class="rank tap" href="/species/{{ row.species | urlencode }}?window={{ window }}">
+      <i class="num">{{ loop.index }}</i><span class="t">{{ tr_name('species', row.species) }}</span><b class="num">{{ row.count }}{{ t("회") }}</b>
+    </a></li>
+  {% endfor %}
+  </ol>
+  {% else %}<div class="lb-empty">{{ t("아직 제보가 없어요") }}</div>{% endif %}
+</section>
+
+<section class="panel">
+  <h2>{{ t("즐겨찾기 TOP 어종") }}</h2>
+  {% if fav_top %}
+  <ol class="rank-list">
+  {% for row in fav_top %}
+    <li><a class="rank tap" href="/species/{{ row.species | urlencode }}?window={{ window }}">
+      <i class="num">{{ loop.index }}</i><span class="t">{{ tr_name('species', row.species) }}</span><b class="num">{{ row.count }}{{ t("명") }}</b>
+    </a></li>
+  {% endfor %}
+  </ol>
+  {% else %}<div class="lb-empty">{{ t("아직 즐겨찾기가 없어요") }}</div>{% endif %}
+</section>

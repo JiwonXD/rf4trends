@@ -1,118 +1,129 @@
 {% extends "base.html" %}
 {% block title %}{{ t("내 어종 대시보드") }}{% endblock %}
+{% block tab %}home{% endblock %}
+{% block parent %}{% endblock %}
+{% block head %}
+<style>
+.dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 32px; }
+.trend { min-width: 0; }
+.lib { min-width: 0; }
+.lib-head { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 10px; }
+.lib-head h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+.lib-head a { font-size: 13px; font-weight: 700; color: var(--muted); }
+.lib .chips { margin-bottom: 8px; }
+.panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 28px; align-items: start; }
+.notice { font-size: 13px; color: var(--muted); margin: 4px 0 6px; }
+.notice a { color: var(--accent); font-weight: 700; }
+/* PC: 왼쪽 내 어종 라이브러리 + 가운데 피드 */
+@media (min-width: 1024px) {
+  .dash { grid-template-columns: 360px minmax(0, 1fr); grid-template-areas: "lib trend" "lib panels"; grid-template-rows: auto 1fr; align-items: start; }
+  .lib { grid-area: lib; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain;
+         background: var(--surface); border-radius: 20px; padding: 4px 18px 14px; scrollbar-width: thin; }
+  .lib .row { margin: 0 -8px; padding: 7px 8px; }
+  .lib a.row:hover { background: var(--surface-2); }
+  .lib .lib-head { margin-top: 18px; }
+  .lib .sq { width: 46px; height: 46px; font-size: 15px; }
+  .trend { grid-area: trend; }
+  .trend .sec-h { margin-top: 18px; }
+  .panels { grid-area: panels; }
+  .tile { width: 184px; } .art { height: 184px; }
+}
+/* 모바일: 순위 패널은 순위 탭으로 */
+@media (max-width: 759px) { .panels { display: none; } .sec-h, .lib-head { margin-top: 18px; } }
+</style>
+{% endblock %}
 {% block content %}
+{% set state_cls = {'강한 활성': 'strong', '활성': 'active', '탐색': 'unclear', '비활성': 'off'} %}
 
-{% if not username and has_data %}
-  <p style="font-size:13px; color:var(--muted); margin-bottom:12px;">
-    <a href="/login" style="color:var(--accent);">{{ t("로그인") }}</a>{{ t("하면 선호 어종만 모아볼 수 있어요.") }}
-  </p>
-  {% if not cards %}
-  <div class="empty">{{ t("활성도를 집계하는 중이에요. 잠시 후 새로고침해 주세요.") }}</div>
-  {% endif %}
-{% endif %}
 {% if not has_data %}
   <div class="empty">
     {{ t("수집된 데이터가 없습니다.") }}<br>
     <span style="font-size:13px">{{ t("서버가 15분 주기로 자동 수집합니다 — 첫 수집이 끝나면 채워집니다.") }}</span>
   </div>
-{% else %}
-  {% set state_cls = {'강한 활성': 'strong', '활성': 'active', '탐색': 'unclear', '비활성': 'off'} %}
-  {% for c in cards %}
-    {% set cls = state_cls[c.state] %}
-    {% if c.state != '비활성' %}
-    <a class="card" href="/species/{{ c.species | urlencode }}?window={{ window }}"
-       style="display:block; border-left-color: var(--{{ cls }});">
-      <div style="display:flex; justify-content:space-between; align-items:center;">
-        <div style="display:flex; align-items:center; gap:10px;">
-          <span style="font-size:16px; font-weight:700;">{{ tr_name('species', c.species) }}</span>
-          <span class="badge b-{{ cls }}">{{ t(c.state) }}</span>
-        </div>
-        <span style="font-size:13px; color:var(--muted);">{{ t("활성도") }} {{ c.score }}</span>
-      </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:8px; font-size:13px; color:var(--muted);">
-        <div style="display:flex; gap:18px; flex-wrap:wrap;">
-          <span>{{ t("트로피") }} {{ c.n_rare + c.n_trophy }}{{ t("건") }}{% if c.n_rare %} {{ t("(레어") }} {{ c.n_rare }}){% endif %} {{ t("· 일반") }} {{ c.n_normal }}{{ t("건") }}</span>
-          <span>{{ t("일관성") }} {{ c.consistency }}%{% if c.state == '탐색' %} {{ t("— 미끼 분산") }}{% endif %}</span>
-          {% if c.top_bait %}<span style="color:var(--text);">{{ tr_name('baits', c.top_bait) }}</span>{% endif %}
-        </div>
-        {% if c.top_waterbody %}<span style="color:var(--text); white-space:nowrap; margin-left:12px;">{{ tr_name('waterbodies', c.top_waterbody) }}</span>{% endif %}
-      </div>
-    </a>
-    {% else %}
-    <a class="card" href="/species/{{ c.species | urlencode }}?window={{ window }}"
-       style="display:flex; justify-content:space-between; align-items:center; opacity:.5; padding:10px 18px;">
-      <div style="display:flex; align-items:center; gap:10px;">
-        <span style="font-size:15px;">{{ tr_name('species', c.species) }}</span>
-        <span class="badge b-off">{{ t("비활성") }}</span>
-      </div>
-      <span style="font-size:13px; color:var(--faint);">{{ t("기록") }} {{ c.n_total }}{{ t("건 —") }} {% if c.low_sample %}{{ t("표본 부족") }}{% else %}{{ t("활성 신호 없음") }}{% endif %}</span>
-    </a>
-    {% endif %}
-  {% endfor %}
-
-  {% if cards and cards[0].state == '비활성' and window == '6h' %}
-    <p style="text-align:center; font-size:13px; color:var(--muted); margin-top:16px;">
-      {{ t("6시간 창에는 표본이 적습니다 —") }} <a href="?window=today" style="color:var(--accent);">{{ t("오늘로 넓혀보세요") }}</a>
-    </p>
-  {% endif %}
 {% endif %}
 
-{% endblock %}
+<div class="dash">
+  <section class="trend">
+    <h2 class="sec-h">{{ t("지금 뜨는 어종") }} <small>{{ t("활성도 점수 기준") }}</small></h2>
+    {% if active_top %}
+    <div class="car">
+    {% for row in active_top %}
+      <a class="tile tap st-{{ state_cls[row.state] }}" href="/species/{{ row.species | urlencode }}?window={{ window }}">
+        <div class="art"><span class="k">{{ loop.index }}</span><span class="sc num">{{ row.score }}</span></div>
+        <div class="t">{{ tr_name('species', row.species) }}</div>
+        <div class="s">{{ t(row.state) }}</div>
+      </a>
+    {% endfor %}
+    </div>
+    {% else %}<p class="sub">{{ t("지금은 뜨는 어종이 없어요") }}</p>{% endif %}
+  </section>
 
-{% block aside %}
-<div class="lb-panel">
-  <div class="lb-head"><h2>{{ t("이번 주 리더보드") }}</h2><p class="lb-sub">{{ t("매주 월 04:00 초기화") }}{% if lang == "ko" %} KST{% endif %}</p></div>
-  {% if leaderboard %}
-  <ol class="lb-list">
-  {% for row in leaderboard %}
-    <li class="lb-row{% if row.rank<=3 %} lb-medal-{{row.rank}}{% endif %}{% if row.is_me %} lb-me{% endif %}">
-      <span class="lb-rank">{{row.rank}}</span><span class="lb-name">{{row.name}}</span><span class="lb-count">{{row.count}}{{ t("회") }}</span>
-    </li>
-  {% endfor %}
-  </ol>
-  {% else %}
-  <div class="lb-empty">{{ t("아직 제보가 없어요") }}</div>
+  {% if has_data %}
+  <section class="lib">
+    <div class="lib-head">
+      <h2>{{ t("내 어종") if username else t("전체 어종") }}</h2>
+      <a class="tap" href="/onboarding?window={{ window }}">{{ t("어종 관리") }}</a>
+    </div>
+    {% if not username %}
+    <p class="notice"><a href="/login">{{ t("로그인") }}</a>{{ t("하면 선호 어종만 모아볼 수 있어요.") }}</p>
+    {% endif %}
+    {% if not cards %}
+    <div class="empty">{{ t("활성도를 집계하는 중이에요. 잠시 후 새로고침해 주세요.") }}</div>
+    {% else %}
+    <div class="chips" role="group" aria-label="{{ t('상태로 거르기') }}">
+      <button type="button" class="chip tap on" data-filter="">{{ t("전체") }}</button>
+      {% for st in ['강한 활성', '활성', '탐색'] %}
+      <button type="button" class="chip tap" data-filter="{{ st }}">{{ t(st) }}</button>
+      {% endfor %}
+    </div>
+    <div id="cards">
+    {% for c in cards %}
+      {% set cls = state_cls[c.state] %}
+      {% if c.state != '비활성' %}
+      <a class="row tap st-{{ cls }}" data-state="{{ c.state }}" href="/species/{{ c.species | urlencode }}?window={{ window }}">
+        <div class="sq num">{{ c.score }}</div>
+        <div class="mid">
+          <div class="t">{{ tr_name('species', c.species) }}</div>
+          <div class="s"><span class="badge">{{ t(c.state) }}</span> {% if c.top_waterbody %}{{ tr_name('waterbodies', c.top_waterbody) }}{% endif %}{% if c.top_bait %} · {{ tr_name('baits', c.top_bait) }}{% endif %}</div>
+          <div class="s2">{{ t("트로피") }} {{ c.n_rare + c.n_trophy }}{{ t("건") }}{% if c.n_rare %} {{ t("(레어") }} {{ c.n_rare }}){% endif %} {{ t("· 일반") }} {{ c.n_normal }}{{ t("건") }} · {{ t("일관성") }} {{ c.consistency }}%{% if c.state == '탐색' %} {{ t("— 미끼 분산") }}{% endif %}</div>
+        </div>
+      </a>
+      {% else %}
+      <a class="row tap dim st-off" data-state="{{ c.state }}" href="/species/{{ c.species | urlencode }}?window={{ window }}">
+        <div class="sq">–</div>
+        <div class="mid">
+          <div class="t">{{ tr_name('species', c.species) }}</div>
+          <div class="s"><span class="badge">{{ t("비활성") }}</span> {{ t("기록") }} {{ c.n_total }}{{ t("건 —") }} {% if c.low_sample %}{{ t("표본 부족") }}{% else %}{{ t("활성 신호 없음") }}{% endif %}</div>
+        </div>
+      </a>
+      {% endif %}
+    {% endfor %}
+    </div>
+    <p id="nofilter" class="sub" style="display:none; padding:16px 0;">{{ t("이 상태인 어종이 없어요") }}</p>
+    {% if cards[0].state == '비활성' and window == '6h' %}
+      <p class="sub" style="text-align:center; margin-top:16px;">
+        {{ t("6시간 창에는 표본이 적습니다 —") }} <a href="?window=today" style="color:var(--accent);">{{ t("오늘로 넓혀보세요") }}</a>
+      </p>
+    {% endif %}
+    {% endif %}
+  </section>
   {% endif %}
-  {% if my_rank %}<div class="lb-me-row">{{ t("나 ·") }} {{my_rank.count}}{{ t("회") }}{% if my_rank.rank %} ({{my_rank.rank}}{{ t("위)") }}{% endif %}</div>{% endif %}
-  {% if not has_nickname %}<p class="lb-sub" style="margin-top:8px;"><a href="/me" style="color:var(--accent);">{{ t("마이페이지") }}</a>{{ t("에서 닉네임을 설정하면 리더보드에 등록됩니다") }}</p>{% endif %}
+
+  <div class="panels">{% include "_panels.html" %}</div>
 </div>
 
-<div class="lb-panel">
-  <div class="lb-head"><h2>{{ t("즐겨찾기 TOP 어종") }}</h2></div>
-  {% if fav_top %}
-  <ol class="lb-list">
-  {% for row in fav_top %}
-    <li><a class="lb-row" href="/species/{{ row.species | urlencode }}?window={{ window }}">
-      <span class="lb-rank">{{ loop.index }}</span><span class="lb-name">{{ tr_name('species', row.species) }}</span><span class="lb-count">{{ row.count }}{{ t("명") }}</span>
-    </a></li>
-  {% endfor %}
-  </ol>
-  {% else %}<div class="lb-empty">{{ t("아직 즐겨찾기가 없어요") }}</div>{% endif %}
-</div>
-
-<div class="lb-panel">
-  <div class="lb-head"><h2>{{ t("이번 주 최다 제보 어종") }}</h2></div>
-  {% if reported_top %}
-  <ol class="lb-list">
-  {% for row in reported_top %}
-    <li><a class="lb-row" href="/species/{{ row.species | urlencode }}?window={{ window }}">
-      <span class="lb-rank">{{ loop.index }}</span><span class="lb-name">{{ tr_name('species', row.species) }}</span><span class="lb-count">{{ row.count }}{{ t("회") }}</span>
-    </a></li>
-  {% endfor %}
-  </ol>
-  {% else %}<div class="lb-empty">{{ t("아직 제보가 없어요") }}</div>{% endif %}
-</div>
-
-<div class="lb-panel">
-  <div class="lb-head"><h2>{{ t("지금 뜨는 어종") }}</h2><p class="lb-sub">{{ t("활성도 점수 기준") }}</p></div>
-  {% if active_top %}
-  <ol class="lb-list">
-  {% for row in active_top %}
-    <li><a class="lb-row" href="/species/{{ row.species | urlencode }}?window={{ window }}">
-      <span class="lb-rank">{{ loop.index }}</span><span class="lb-name">{{ tr_name('species', row.species) }}</span><span class="lb-count">{{ row.score }}</span>
-    </a></li>
-  {% endfor %}
-  </ol>
-  {% else %}<div class="lb-empty">{{ t("지금은 뜨는 어종이 없어요") }}</div>{% endif %}
-</div>
+<script>
+// 상태 필터 칩: 화면에서만 거른다(점수·분류는 서버 값 그대로)
+document.querySelectorAll('[data-filter]').forEach(chip => chip.addEventListener('click', () => {
+  const want = chip.dataset.filter;
+  document.querySelectorAll('[data-filter]').forEach(c => c.classList.toggle('on', c === chip));
+  let shown = 0;
+  document.querySelectorAll('#cards .row').forEach(r => {
+    const show = !want || r.dataset.state === want;
+    r.style.display = show ? '' : 'none';
+    if (show) shown++;
+  });
+  document.getElementById('nofilter').style.display = shown ? 'none' : 'block';
+}));
+</script>
 {% endblock %}

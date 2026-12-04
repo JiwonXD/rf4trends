@@ -63,7 +63,8 @@ check("선호 0개 → 온보딩 리다이렉트", r.status_code in (302,303,307
 
 r = c.get("/onboarding")
 check("온보딩에 어종 목록 표시", r.status_code == 200 and "검은 잉어" in r.text and "대시보드 보기" in r.text)
-check("온보딩엔 어종 관리 버튼 없음(헤더 컨텍스트 전환)", "/onboarding?window=" not in r.text)
+# 하단 탭(모바일)의 '어종' 탭은 /onboarding을 가리키므로, 버튼 전환 검사는 헤더로 한정
+check("온보딩엔 어종 관리 버튼 없음(헤더 컨텍스트 전환)", "/onboarding?window=" not in r.text.split("</header>")[0])
 _hdr = r.text.split("</header>")[0]
 check("온보딩 헤더 안에 대시보드 보기(id=go) 렌더", 'id="go"' in _hdr and "대시보드 보기" in _hdr)
 check("선호 0종이면 헤더 대시보드 보기 비활성", "opacity:.4; pointer-events:none;" in _hdr)
@@ -312,6 +313,212 @@ check("크기·미끼 조합 번역", _i18n.translate_name('baits', '옥수수; 
 
 check("달콤한 옥수수와 아미노 구분", _i18n.translate_name('baits', '달콤한 옥수수', 'en') == 'Sweet Corn' and _i18n.translate_name('baits', '아미노', 'en') == 'Amino')
 check("야생 자두 러시아어 크기 유지", _i18n.translate_name('baits', '야생 자두 15', 'ru') == 'Дикая слива 15')
+# C안 화면 틀(D-62): 하단 탭·순위 탭·상위 화면·제보 시트
+r = _guest.get("/ranks")
+check("순위 탭 200 + 패널 4종", r.status_code == 200 and all(k in r.text for k in
+      ("지금 뜨는 어종", "이번 주 리더보드", "이번 주 최다 제보 어종", "즐겨찾기 TOP 어종")))
+check("순위 탭: 하단 탭에서 순위가 선택됨", 'href="/ranks?window=today" class="tap on"' in r.text)
+r = _guest.get("/")
+check("홈: 하단 탭 + 상위 화면 없음(첫 화면)", 'class="tabbar"' in r.text and 'data-parent=""' in r.text)
+r = _guest.get("/onboarding")
+check("어종 탭: 상위 화면은 홈", 'data-parent="/?window=today"' in r.text)
+r = c.get("/species/검은 잉어")
+check("어종 상세: 하단 탭 숨김 + 고정 제보 버튼이 시트를 연다",
+      'class="tabbar"' not in r.text and 'data-sheet-open="label-panel"' in r.text and 'id="label-panel"' in r.text)
+r = _guest.get("/species/검은 잉어")
+check("비로그인 어종 상세: 제보 버튼도 숨김", 'data-sheet-open="label-panel"' not in r.text)
+
+# ── PWA·웹 푸시·TWA (D-61) ──
+c.post("/language", data={"language": "ko"})   # 위 언어 검증이 남긴 영어 쿠키를 되돌린다
+import base64 as _b64, json as _json
+import push as _push
+from cryptography.hazmat.primitives import hashes as _hashes, serialization as _ser
+from cryptography.hazmat.primitives.asymmetric import ec as _ec
+from cryptography.hazmat.primitives.asymmetric.utils import encode_dss_signature as _enc_sig
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM as _AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF as _HKDF
+_b64d = lambda s: _b64.urlsafe_b64decode(s + "=" * (-len(s) % 4))
+_b64e = lambda b: _b64.urlsafe_b64encode(b).rstrip(b"=").decode()
+_raw_pub = lambda k: k.public_key().public_bytes(_ser.Encoding.X962, _ser.PublicFormat.UncompressedPoint)
+
+r = c.get("/manifest.webmanifest")
+check("manifest 서빙", r.status_code == 200 and r.headers["content-type"].startswith("application/manifest+json") and r.json()["start_url"] == "/")
+r = c.get("/sw.js")
+check("서비스워커 루트 서빙", r.status_code == 200 and "javascript" in r.headers["content-type"] and "showNotification" in r.text)
+check("아이콘 서빙", c.get("/static/icon-512.png").status_code == 200)
+check("base에 manifest 링크·서비스워커 등록", '<link rel="manifest" href="/manifest.webmanifest">' in c.get("/").text and "serviceWorker.register('/sw.js')" in c.get("/").text)
+os.environ.pop("RF4_TWA_SHA256", None)
+r = c.get("/.well-known/assetlinks.json").json()
+check("assetlinks 지문 미설정이면 빈 목록", r[0]["target"]["package_name"] == "com.rf4trends.twa" and r[0]["target"]["sha256_cert_fingerprints"] == [])
+os.environ["RF4_TWA_SHA256"] = "AA:BB, CC:DD"
+r = c.get("/.well-known/assetlinks.json").json()
+check("assetlinks 지문 목록", r[0]["target"]["sha256_cert_fingerprints"] == ["AA:BB", "CC:DD"])
+os.environ.pop("RF4_TWA_SHA256")
+
+# VAPID 키 미설정 — 알림 UI 숨김, 알림 판정도 아무것도 안 함
+os.environ.pop("RF4_VAPID_PRIVATE", None)
+c.post("/api/favorites/검은 잉어"); c.post("/api/favorites/타이멘")
+check("VAPID 미설정: 마이페이지 알림 카드 숨김", 'id="push-row"' not in c.get("/me").text)
+check("VAPID 미설정: 어종별 알림 설정은 마이페이지로", c.get("/me/alerts", follow_redirects=False).headers.get("location") == "/me")
+check("VAPID 미설정: 상세 알림 패널 숨김", 'id="alert-panel"' not in c.get("/species/검은 잉어").text)
+check("VAPID 미설정: notify_cycle 0", _push.notify_cycle(None, "", {}, {}) == 0)
+
+_vapid = _ec.generate_private_key(_ec.SECP256R1())
+os.environ["RF4_VAPID_PRIVATE"] = _b64e(_vapid.private_numbers().private_value.to_bytes(32, "big"))
+check("VAPID 공개키 파생", _push.public_key() == _b64e(_raw_pub(_vapid)) and _push.public_key() in c.get("/me").text)
+check("상세 알림 패널: 즐겨찾기 아니어도 표시(D-63)", 'id="alert-panel" class="alert-card">' in c.get("/species/검은 잉어").text
+      and 'id="alert-panel" class="alert-card">' in c.get("/species/붕어").text)
+check("비로그인 상세 알림 패널 없음", 'id="alert-panel"' not in _guest.get("/species/검은 잉어").text)
+
+# 구독 API
+_ua = _ec.generate_private_key(_ec.SECP256R1())   # 브라우저(UA) 쪽 키
+_ua_auth = os.urandom(16)
+_sub = {"endpoint": "https://push.example/abc", "keys": {"p256dh": _b64e(_raw_pub(_ua)), "auth": _b64e(_ua_auth)}}
+check("비로그인 구독 401", _guest.post("/api/push/subscription", json=_sub).status_code == 401)
+check("https 아닌 구독 주소 400", c.post("/api/push/subscription", json={**_sub, "endpoint": "http://push.example/x"}).status_code == 400)
+check("키 없는 구독 400", c.post("/api/push/subscription", json={"endpoint": "https://push.example/x"}).status_code == 400)
+check("구독 저장 200", c.post("/api/push/subscription", json=_sub).status_code == 200)
+c.post("/api/push/subscription", json=_sub)
+_cn = sqlite3.connect("rf4.db")
+_uid = _cn.execute("SELECT id FROM users WHERE username = 'tester'").fetchone()[0]
+check("구독 재저장은 1행 유지", _cn.execute("SELECT COUNT(*), MAX(lang) FROM push_subscriptions").fetchone() == (1, "ko"))
+c.request("DELETE", "/api/push/subscription", json={"endpoint": _sub["endpoint"]})
+check("구독 해제", _cn.execute("SELECT COUNT(*) FROM push_subscriptions").fetchone()[0] == 0)
+c.post("/api/push/subscription", json=_sub)
+
+# 알림 설정 API
+check("비로그인 알림 설정 401", _guest.post("/api/alerts/타이멘", json={"rare": True, "threshold": 50}).status_code == 401)
+check("임계값 범위 밖 400", c.post("/api/alerts/타이멘", json={"rare": False, "threshold": 150}).status_code == 400)
+check("임계값 문자열 400", c.post("/api/alerts/타이멘", json={"rare": False, "threshold": "50"}).status_code == 400)
+check("알림 설정 저장", c.post("/api/alerts/타이멘", json={"rare": False, "threshold": 50}).status_code == 200
+      and c.post("/api/alerts/검은 잉어", json={"rare": True, "threshold": None}).status_code == 200)
+c.post("/api/alerts/붕어", json={"rare": True, "threshold": 1})   # 즐겨찾기 아님 → D-63부터 알림 대상
+check("알림 설정 화면 반영", 'value="50">' in c.get("/species/타이멘").text and 'class="aw a-score on"' in c.get("/species/타이멘").text
+      and 'class="aw a-rare on"' in c.get("/species/검은 잉어").text and 'class="aw a-score on"' not in c.get("/species/검은 잉어").text)
+
+# 암호화(RFC 8291) — UA 쪽에서 직접 복호화해 왕복 확인
+def _decrypt(body):
+    salt, idlen = body[:16], body[20]
+    as_public = body[21:21 + idlen]
+    shared = _ua.exchange(_ec.ECDH(), _ec.EllipticCurvePublicKey.from_encoded_point(_ec.SECP256R1(), as_public))
+    hk = lambda salt, ikm, info, n: _HKDF(algorithm=_hashes.SHA256(), length=n, salt=salt, info=info).derive(ikm)
+    ikm = hk(_ua_auth, shared, b"WebPush: info\x00" + _raw_pub(_ua) + as_public, 32)
+    plain = _AESGCM(hk(salt, ikm, b"Content-Encoding: aes128gcm\x00", 16)).decrypt(
+        hk(salt, ikm, b"Content-Encoding: nonce\x00", 12), body[21 + idlen:], None)
+    assert plain.endswith(b"\x02")
+    return plain[:-1]
+# RFC 8291 부록 A 공식 테스트 벡터 — 고정 키·salt로 표준과 바이트 단위 일치 확인
+_gen, _urand = _push.ec.generate_private_key, _push.os.urandom
+_push.ec.generate_private_key = lambda curve: _ec.derive_private_key(
+    int.from_bytes(_b64d("yfWPiYE-n46HLnH0KqZOF1fJJU3MYrct3AELtAQ-oRw"), "big"), _ec.SECP256R1())
+_push.os.urandom = lambda n: _b64d("DGv6ra1nlYgDCS1FRnbzlw")
+_vec = _push.encrypt(b"When I grow up, I want to be a watermelon",
+                     "BCVxsr7N_eNgVRqvHtD0zTZsEc6-VV-JvLexhqUzORcxaOzi6-AYWXvTBHm4bjyPjs7Vd8pZGH6SRpkNtoIAiw4",
+                     "BTBZMqHH6r4Tts7J_aSIgg")
+_push.ec.generate_private_key, _push.os.urandom = _gen, _urand
+check("암호화 RFC 8291 테스트 벡터", _b64e(_vec) == "DGv6ra1nlYgDCS1FRnbzlwAAEABBBP4z9KsN6nGRTbVYI_c7VJSPQTBtkgcy27mlmlMoZIIgDll6e3vCYLocInmYWAmS6TlzAC8wEqKK6PBru3jl7A_yl95bQpu6cVPTpK4Mqgkf1CXztLVBSt2Ks3oZwbuwXPXLWyouBWLVWGNWQexSgSxsj_Qulcy4a-fN")
+check("암호화 왕복", _decrypt(_push.encrypt("안녕".encode(), _sub["keys"]["p256dh"], _sub["keys"]["auth"])) == "안녕".encode())
+
+# 알림 판정 — 푸시 서비스 POST를 가로채 기록
+_posted = []
+_status = [201]
+class _Resp:
+    def __init__(self, code): self.status_code = code
+def _fake_post(url, data, timeout, headers):
+    _posted.append((url, data, headers)); return _Resp(_status[0])
+_push.requests.post = _fake_post
+_cn.execute("INSERT INTO catches (species,weight_g,waterbody,bait,player,caught_date,first_seen) VALUES "
+            "('검은 잉어', 45000, '곰 호수', '옥수수', 'newrare', ?, '2999-01-01 00:00:05'),"
+            "('붕어', 3000, '모기 호수', '반죽', 'newrare2', ?, '2999-01-01 00:00:05'),"
+            "('검은 잉어', 46000, '곰 호수', '옥수수', 'oldrare', '2000-01-01', '2999-01-01 00:00:05')", (today, today))
+_cn.commit()
+_prev = {"today": {"타이멘": {"score": 40.0}}}
+_new = {"today": {"타이멘": {"score": 60.0, "top_waterbody": "퉁구스카"}}}
+n = _push.notify_cycle(_cn, "2999-01-01 00:00:00", _prev, _new)
+_msgs = [_json.loads(_decrypt(d)) for _, d, _ in _posted]
+check("레어 2건(즐겨찾기 아닌 붕어 포함, D-63) + 임계값 1건", n == 3 and len(_posted) == 3)
+check("레어 알림 내용(오래전 잡은 기록 제외)", any(m["title"] == "검은 잉어" and "레어 트로피 1건 · 최고 45" in m["body"] and m["url"] == "/species/" + _q("검은 잉어") for m in _msgs))
+check("임계값 알림 내용", any(m["title"] == "타이멘" and m["body"] == "활성도 60.0점 (알림 기준 50점) · 퉁구스카" for m in _msgs))
+_h = _posted[0][2]
+check("푸시 요청 헤더", _h["Content-Encoding"] == "aes128gcm" and _h["TTL"].isdigit() and _h["Authorization"].startswith("vapid t="))
+_jwt = _h["Authorization"].split("t=")[1].split(",")[0]
+_hd, _cl, _sg = _jwt.split(".")
+_sgb = _b64d(_sg)
+try:
+    _vapid.public_key().verify(_enc_sig(int.from_bytes(_sgb[:32], "big"), int.from_bytes(_sgb[32:], "big")),
+                               f"{_hd}.{_cl}".encode(), _ec.ECDSA(_hashes.SHA256()))
+    _sig_ok = True
+except Exception:
+    _sig_ok = False
+check("VAPID 서명 검증·aud", _sig_ok and _json.loads(_b64d(_cl))["aud"] == "https://push.example")
+_posted.clear()
+check("같은 사이클 재판정 없음(넘는 순간만, 새 기록만)", _push.notify_cycle(_cn, "2999-01-01 00:00:06", _new, _new) == 0 and not _posted)
+check("재시작 직후(직전 점수 없음) 임계값 알림 없음", _push.notify_cycle(_cn, "2999-01-01 00:00:06", {}, _new) == 0)
+c.delete("/api/favorites/타이멘")
+check("즐겨찾기 해제해도 켠 알림은 유지(D-63)", _push.notify_cycle(_cn, "2999-01-01 00:00:06", _prev, _new) == 1)
+c.post("/api/favorites/타이멘")
+
+# 트로피 알림(D-63) — 레어 포함, 둘 다 켜면 레어 한 건만
+def _cycle(start):
+    _posted.clear()
+    n = _push.notify_cycle(_cn, start, _new, _new)   # 점수 변화 없음 → 트로피·레어만
+    return n, [_json.loads(_decrypt(d)) for _, d, _ in _posted]
+c.post("/api/alerts/타이멘", json={"trophy": True, "rare": False, "threshold": 50})
+_al = c.get("/me/alerts").text
+check("어종별 알림 설정: 전 어종 + 즐겨찾기 표시", 'data-species="타이멘"' in _al and 'data-species="붕어"' in _al
+      and _al.count('class="al-row abtns"') == _cn.execute("SELECT COUNT(*) FROM species_master").fetchone()[0]
+      and 'data-name="타이멘 타이멘" data-fav="1"' in _al and 'data-name="붕어 붕어" data-fav="0"' in _al
+      and 'class="fchip tap on" id="f-fav"' in _al)
+# 한꺼번에 켜기·끄기(D-63)
+_cuid = _cn.execute("SELECT user_id FROM alert_settings WHERE species = '타이멘'").fetchone()[0]   # 지금 c로 로그인한 유저
+_st = lambda sp: _cn.execute("SELECT trophy, rare, threshold FROM alert_settings WHERE user_id = ? AND species = ?", (_cuid, sp)).fetchone()
+check("일괄: 비로그인 401", _guest.post("/api/alert-bulk", json={"kind": "rare", "on": True, "species": ["붕어"]}).status_code == 401)
+check("일괄: 잘못된 종류 400", c.post("/api/alert-bulk", json={"kind": "x", "on": True, "species": ["붕어"]}).status_code == 400)
+check("일괄: 활성도 켤 때 기준점수 범위 밖 400", c.post("/api/alert-bulk", json={"kind": "threshold", "on": True, "threshold": 0, "species": ["붕어"]}).status_code == 400)
+c.post("/api/alert-bulk", json={"kind": "trophy", "on": True, "species": ["무지개 송어", "타이멘", "없는어종"]})
+check("일괄 트로피 켜기(설정 없던 어종은 새로, 없는 어종은 무시)", _st("무지개 송어") == (1, 0, None) and _st("타이멘")[0] == 1
+      and _cn.execute("SELECT COUNT(*) FROM alert_settings WHERE species = '없는어종'").fetchone()[0] == 0)
+c.post("/api/alert-bulk", json={"kind": "threshold", "on": True, "threshold": 80, "species": ["무지개 송어", "타이멘"]})
+check("일괄 활성도 켜기: 이미 켜진 어종은 원래 점수 유지", _st("무지개 송어")[2] == 80 and _st("타이멘")[2] == 50)
+c.post("/api/alert-bulk", json={"kind": "threshold", "on": False, "species": ["무지개 송어"]})
+c.post("/api/alert-bulk", json={"kind": "trophy", "on": False, "species": ["무지개 송어"]})
+check("일괄 끄기", _st("무지개 송어") == (0, 0, None) and _st("타이멘")[0] == 1)
+check("마이페이지에 어종별 알림 설정 진입", 'href="/me/alerts"' in c.get("/me").text)
+check("비로그인 어종별 알림 설정은 로그인으로", _guest.get("/me/alerts", follow_redirects=False).headers.get("location") == "/login")
+check("트로피 설정 화면 반영", 'class="aw a-trophy on"' in c.get("/species/타이멘").text
+      and 'class="aw a-trophy on"' in _al and 'class="aw a-trophy on"' not in c.get("/species/검은 잉어").text)
+_cn.execute("INSERT INTO catches (species,weight_g,waterbody,bait,player,caught_date,first_seen) VALUES "
+            "('타이멘', 55000, '퉁구스카', '스푼', 'newtrophy', ?, '2999-01-01 00:00:10')", (today,))
+_cn.commit()
+n, _ms = _cycle("2999-01-01 00:00:08")
+check("트로피 알림(레어 미만)", n == 1 and _ms[0]["title"] == "타이멘" and _ms[0]["body"].startswith("트로피 1건 · 최고 55"))
+_cn.execute("INSERT INTO catches (species,weight_g,waterbody,bait,player,caught_date,first_seen) VALUES "
+            "('검은 잉어', 47000, '곰 호수', '옥수수', 'r3', ?, '2999-01-01 00:00:20'),"
+            "('검은 잉어', 30000, '곰 호수', '옥수수', 't3', ?, '2999-01-01 00:00:20')", (today, today))
+_cn.commit()
+c.post("/api/alerts/검은 잉어", json={"trophy": True, "rare": True, "threshold": None})
+n, _ms = _cycle("2999-01-01 00:00:15")
+check("트로피+레어 둘 다 켜면 레어 1건만", n == 1 and _ms[0]["body"].startswith("레어 트로피 1건 · 최고 47"))
+c.post("/api/alerts/검은 잉어", json={"trophy": True, "rare": False, "threshold": None})
+n, _ms = _cycle("2999-01-01 00:00:15")
+check("트로피만 켜면 레어도 트로피로 집계", n == 1 and _ms[0]["body"].startswith("트로피 2건 · 최고 47"))
+c.post("/api/alerts/검은 잉어", json={"trophy": False, "rare": False, "threshold": None})
+check("트로피·레어 모두 끄면 알림 없음", _cycle("2999-01-01 00:00:15")[0] == 0)
+c.post("/api/alerts/검은 잉어", json={"rare": True, "threshold": None})
+c.post("/api/alerts/타이멘", json={"trophy": False, "rare": False, "threshold": 50})
+_cn.execute("DELETE FROM catches WHERE player IN ('newtrophy', 'r3', 't3')"); _cn.commit()   # 아래 검증은 활성도 알림만
+_cn.execute("UPDATE push_subscriptions SET lang = 'en'"); _cn.commit()
+_posted.clear()
+_push.notify_cycle(_cn, "2999-01-01 00:00:06", _prev, _new)
+_m = _json.loads(_decrypt(_posted[0][1]))
+check("구독 언어로 알림 번역", _m["title"] == _i18n.translate_name("species", "타이멘", "en")
+      and _m["body"].startswith("Activity 60.0 (alert at 50)"))
+_status[0] = 410
+_push.notify_cycle(_cn, "2999-01-01 00:00:06", _prev, _new)
+check("410 응답이면 구독 삭제", _cn.execute("SELECT COUNT(*) FROM push_subscriptions").fetchone()[0] == 0)
+_cn.close()
+os.environ.pop("RF4_VAPID_PRIVATE")
+
 print("="*40)
 print("실패", len(fails), "건" if fails else "— 전체 통과")
 sys.exit(1 if fails else 0)
