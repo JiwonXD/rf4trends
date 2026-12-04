@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{# 어종별 알림 설정(D-63) — 전 어종의 트로피·레어·활성도 ON/OFF 스위치.
+   위쪽 고정 도구줄: 검색·즐겨찾기만·켜 둔 것만 거르기 + '한꺼번에' 패널(보이는 어종 일괄 켜기·끄기) #}
+{% from "_alert_buttons.html" import switch, threshold_input, alert_assets with context %}
+{% block title %}{{ t('어종별 알림 설정') }}{% endblock %}
+{% block tab %}me{% endblock %}
+{% block parent %}/me{% endblock %}
+{% block head %}
+<style>
+.al { max-width: 640px; }
+.al-top { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; }
+.al-top h1 { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; }
+.al-tools { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 6px 0 10px; }
+.al-search { width: 100%; height: 44px; padding: 0 16px; font-size: 15px; border: 0; border-radius: 999px;
+             background: var(--surface); color: var(--text); outline: none; }
+.al-search:focus { box-shadow: 0 0 0 2px var(--accent); }
+.al-filters { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
+.al-filters .cnt { margin-left: auto; font-size: 13px; color: var(--faint); }
+.fchip { height: 32px; padding: 0 13px; border-radius: 999px; border: 0; background: var(--surface);
+         color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
+.fchip.on { background: var(--text); color: var(--bg); }
+/* 목록 한 장: 머리줄 + 어종 줄. 스위치 세 열은 머리줄과 같은 폭으로 맞춘다 */
+.al-list { background: var(--surface); border-radius: 18px; padding: 0 16px; }
+.al-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.al-row:first-child { border-top: 0; }
+.al-row .nm { flex: 1; min-width: 0; }
+.al-row .nm a { display: block; font-size: 15px; font-weight: 700; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.al-row .nm a .star { color: var(--star); font-size: 12px; margin-left: 3px; }
+.al-row .nm .a-th { margin-top: 4px; }
+.al-row .cols { display: grid; grid-template-columns: repeat(3, 54px); gap: 8px; justify-items: center; }
+.al-row.head { padding: 10px 0 6px; font-size: 12px; font-weight: 700; color: var(--faint); }
+.al-row.head .cols span { width: 54px; text-align: center; }
+.al-row.bulk { border-top: 0; padding: 4px 0 12px; }
+.al-row.bulk .nm { font-size: 13px; font-weight: 700; color: var(--muted); }
+.al-row.bulk + .al-row { border-top: 1px solid var(--line); }
+.al-row[hidden] { display: none; }
+#none { padding: 28px 0; text-align: center; color: var(--faint); font-size: 14px; }
+</style>
+{% endblock %}
+{% block content %}
+<div class="al">
+<div class="al-top">
+  <a data-up class="icon-btn tap" href="/me" aria-label="{{ t('뒤로') }}"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <h1>{{ t("어종별 알림 설정") }}</h1>
+</div>
+
+<div class="al-tools">
+  <input type="search" id="q" class="al-search" placeholder="{{ t('어종 검색') }}" autocomplete="off">
+  <div class="al-filters">
+    <button type="button" class="fchip tap{{ ' on' if has_favorites }}" id="f-fav">★ {{ t("즐겨찾기만") }}</button>
+    <button type="button" class="fchip tap" id="f-on">{{ t("켜 둔 것만") }}</button>
+    <span class="cnt"><span id="n-shown">0</span>{{ t("종") }} <span class="alert-msg"></span></span>
+  </div>
+</div>
+
+<div class="al-list">
+  <div class="al-row head"><span class="nm"></span>
+    <span class="cols"><span>{{ t("트로피") }}</span><span>{{ t("레어") }}</span><span>{{ t("활성도") }}</span></span></div>
+  {# 일괄 줄: 스위치는 '보이는 어종이 전부 켜졌는지'를 보여주고, 누르면 보이는 어종 전체를 켜거나 끈다 #}
+  <div class="al-row bulk" id="bulk">
+    <span class="nm">{{ t("보이는 어종 모두") }}{{ threshold_input(70) }}</span>
+    <span class="cols">{{ switch('a-trophy', '', false) }}{{ switch('a-rare', '', false) }}{{ switch('a-score', '', false) }}</span>
+  </div>
+  {% for sp, trophy, rare, threshold, fav in rows %}
+  <div class="al-row abtns" data-species="{{ sp }}" data-name="{{ sp }} {{ tr_name('species', sp) }}" data-fav="{{ 1 if fav else 0 }}">
+    <span class="nm"><a href="/species/{{ sp | urlencode }}">{{ tr_name('species', sp) }}{% if fav %}<span class="star">★</span>{% endif %}</a>{{ threshold_input(threshold) }}</span>
+    <span class="cols">{{ switch('a-trophy', '', trophy) }}{{ switch('a-rare', '', rare) }}{{ switch('a-score', '', threshold is not none) }}</span>
+  </div>
+  {% endfor %}
+  <div id="none" hidden>{{ t("조건에 맞는 어종이 없어요.") }}</div>
+</div>
+</div>
+{{ alert_assets() }}
+<script>
+// 거르기(검색·즐겨찾기만·켜 둔 것만)와 보이는 어종 한꺼번에 켜기·끄기(D-63)
+(() => {
+  const rows = [...document.querySelectorAll('.al-row.abtns')];
+  const q = document.getElementById('q'), fFav = document.getElementById('f-fav'), fOn = document.getElementById('f-on');
+  const bulk = document.getElementById('bulk'), bulkSw = [...bulk.querySelectorAll('.aw')];
+  const bulkTh = bulk.querySelector('.a-th'), bulkNum = bulkTh.querySelector('input');
+  const kinds = ['trophy', 'rare', 'threshold'];
+  const visible = () => rows.filter((r) => !r.hidden);
+  const setSw = (sw, on) => { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on); };
+  // 일괄 스위치 = 보이는 어종이 전부 켜져 있으면 ON
+  const syncBulk = () => {
+    const shown = visible();
+    bulkSw.forEach((sw, i) => setSw(sw, shown.length > 0 && shown.every((r) => r.querySelectorAll('.aw')[i].classList.contains('on'))));
+  };
+  const apply = () => {
+    const term = q.value.trim().toLowerCase();
+    rows.forEach((r) => {
+      r.hidden = (term && !r.dataset.name.toLowerCase().includes(term))
+        || (fFav.classList.contains('on') && r.dataset.fav !== '1')
+        || (fOn.classList.contains('on') && !r.querySelector('.aw.on'));
+    });
+    const n = visible().length;
+    document.getElementById('n-shown').textContent = n;
+    document.getElementById('none').hidden = n > 0;
+    syncBulk();
+  };
+  q.addEventListener('input', apply);
+  [fFav, fOn].forEach((b) => b.addEventListener('click', () => { b.classList.toggle('on'); apply(); }));
+  // 개별 스위치를 누르면(저장은 alert_assets 스크립트가 함) 일괄 스위치 상태만 다시 맞춘다
+  rows.forEach((r) => r.addEventListener('click', (e) => { if (e.target.closest('.aw')) syncBulk(); }));
+  apply();
+
+  bulkTh.hidden = false;
+  const msg = document.querySelector('.al-filters .alert-msg');
+  bulkSw.forEach((sw, i) => sw.addEventListener('click', async () => {
+    const on = !sw.classList.contains('on'), kind = kinds[i], th = Number(bulkNum.value);
+    const shown = visible();
+    if (!shown.length) return;
+    const res = await fetch('/api/alert-bulk', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({kind, on, threshold: th, species: shown.map((r) => r.dataset.species)}),
+    });
+    const data = await res.json().catch(() => ({}));
+    msg.style.color = res.ok ? 'var(--ok)' : 'var(--err)';
+    msg.textContent = res.ok ? '' : (data.error || {{ t("저장에 실패했습니다.") | tojson }});
+    if (!res.ok) return;
+    shown.forEach((r) => {
+      if (kind === 'threshold') {
+        const box = r.querySelector('.a-th');
+        if (on && !r.querySelectorAll('.aw')[2].classList.contains('on')) box.querySelector('input').value = th;
+        box.hidden = !on;
+      }
+      setSw(r.querySelectorAll('.aw')[i], on);
+    });
+    syncBulk();
+  }));
+})();
+</script>
+{% endblock %}

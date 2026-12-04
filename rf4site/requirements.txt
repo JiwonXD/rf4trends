@@ -6,3 +6,4 @@ beautifulsoup4
 bcrypt
 itsdangerous
 python-multipart
+cryptography

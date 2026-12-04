@@ -1,34 +1,56 @@
 {% extends "base.html" %}
+{% from "_alert_buttons.html" import switch, alert_assets with context %}
 {% block title %}{{ t("마이페이지") }}{% endblock %}
+{% block tab %}me{% endblock %}
+{% block body_attrs %} data-swap{% endblock %}
 {% block head %}
 <style>
+.me { max-width: 640px; }
+.page-title { font-size: 28px; font-weight: 900; letter-spacing: -0.03em; margin: 6px 0 16px; }
+.profile { display: flex; align-items: center; gap: 14px; margin-bottom: 22px; }
+.avatar { width: 56px; height: 56px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; font-size: 22px; font-weight: 900; flex: none; }
+.profile .n { font-size: 20px; font-weight: 800; }
+.profile .u { font-size: 13px; color: var(--muted); }
+.card { background: var(--surface); border-radius: 18px; padding: 18px; margin-bottom: 12px; }
 .card label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 5px; }
 .card label:first-child { margin-top: 0; }
 .card input {
-  width: 100%; padding: 9px 12px; font-size: 14px;
-  background: var(--surface-2); border: 1px solid var(--line); border-radius: 8px;
-  color: var(--text); outline: none;
+  width: 100%; height: 46px; padding: 0 14px; font-size: 15px;
+  background: var(--surface-2); border: 0; border-radius: 12px; color: var(--text); outline: none;
 }
-.card input:focus { border-color: var(--accent); }
+.card input:focus { box-shadow: 0 0 0 2px var(--accent); }
 .card input[readonly] { color: var(--faint); }
 .card button {
-  margin-top: 12px; padding: 9px 16px; font-size: 13px; font-weight: 600;
-  background: var(--accent); color: #fff; border: none; border-radius: 8px; cursor: pointer;
+  margin-top: 12px; height: 44px; padding: 0 18px; font-size: 14px; font-weight: 800;
+  background: var(--accent); color: var(--on-accent); border: none; border-radius: 999px; cursor: pointer;
 }
-.card button:hover { opacity: .92; }
-.card h2 { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
-.card .desc { font-size: 12px; color: var(--faint); margin-bottom: 10px; }
-.flash { font-size: 13px; padding: 9px 12px; border-radius: 8px; margin-bottom: 14px; }
-.flash.ok { background: rgba(54,201,142,.12); color: var(--ok); }
-.flash.err { background: rgba(224,99,90,.12); color: var(--err); }
+.card h2 { font-size: 16px; font-weight: 800; margin-bottom: 4px; }
+.card .desc { font-size: 13px; color: var(--faint); margin-bottom: 10px; }
+.flash { font-size: 14px; padding: 11px 14px; border-radius: 12px; margin-bottom: 14px; font-weight: 600; }
+.flash.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
+.flash.err { background: color-mix(in srgb, var(--err) 14%, transparent); color: var(--err); }
 /* 리더보드 노출 토글 — 현재 상태를 색으로 표시 (공개=초록, 비공개=회색 딤) */
 .card button.vis-on  { background: var(--ok); color: var(--bg); }
-.card button.vis-off { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.card button.vis-off { background: var(--surface-2); color: var(--muted); }
+.set-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 6px 0; font-weight: 600; }
+.card .set-row button { margin-top: 0; }
+.set-row .lbl { flex: 1; min-width: 0; }
+.set-row .lbl small { display: block; font-size: 12px; font-weight: 500; color: var(--faint); margin-top: 2px; }
+a.set-row { color: var(--text); padding: 12px 0; }
+.set-row[hidden] { display: none; }
+a.set-row .chev { color: var(--faint); font-size: 20px; font-weight: 400; }
+.card .icon-btn { background: var(--surface-2); color: var(--text); padding: 0; height: 44px; }
+.card button.out { background: var(--surface-2); color: var(--err); }
 </style>
 {% endblock %}
 {% block content %}
 
-<h1 style="font-size:18px; font-weight:700; margin-bottom:16px;">{{ t("마이페이지") }}</h1>
+<div class="me">
+<h1 class="page-title">{{ t("내 정보") }}</h1>
+<div class="profile">
+  <span class="avatar">{{ (nickname or username)[:1] | upper }}</span>
+  <div><div class="n">{{ nickname or username }}</div><div class="u">{{ username }}</div></div>
+</div>
 
 {% if ok %}<div class="flash ok">{{ t(ok) }}</div>{% endif %}
 {% if err %}<div class="flash err">{{ t(err) }}</div>{% endif %}
@@ -71,6 +93,81 @@
       {{ t('공개 중 · 누르면 숨김' if leaderboard_visible else '비공개 · 누르면 공개') }}
     </button>
   </form>
+</div>
+
+{% if vapid_public_key %}
+<div class="card">
+  <h2>{{ t("푸시 알림") }}</h2>
+  <p class="desc">{{ t("이 기기에서 알림을 켜면 어종별 알림 설정에 맞춰 즐겨찾기 어종 알림을 받습니다.") }}</p>
+  {# 설정 화면 줄(D-63) — 이 기기 알림 on/off 스위치 + 어종별 알림 설정 진입 #}
+  <div class="set-row" id="push-row" hidden>
+    <span class="lbl">{{ t("이 기기에서 알림 받기") }}<small>{{ t("기기(브라우저)마다 따로 켜요.") }}</small></span>
+    {{ switch('a-device', '', false) }}
+  </div>
+  <a class="set-row" href="/me/alerts">
+    <span class="lbl">{{ t("어종별 알림 설정") }}</span>
+    <span class="chev">&#8250;</span>
+  </a>
+  <p class="desc" id="push-msg" style="margin:6px 0 0;"></p>
+</div>
+<script>
+// 이 기기의 푸시 구독 켜기/끄기(D-61). 구독은 기기(브라우저)마다 따로다.
+(async () => {
+  const T = {
+    unsupported: {{ t("이 브라우저는 푸시 알림을 지원하지 않습니다.") | tojson }},
+    denied: {{ t("알림 권한이 거부되었습니다. 브라우저(앱) 설정에서 알림을 허용해 주세요.") | tojson }},
+    failed: {{ t("알림 설정에 실패했습니다. 잠시 후 다시 시도해 주세요.") | tojson }},
+  };
+  const KEY = {{ vapid_public_key | tojson }};
+  const btn = document.querySelector('#push-row .aw');
+  const msg = document.getElementById('push-msg');
+  if (!('serviceWorker' in navigator && 'PushManager' in window)) { msg.textContent = T.unsupported; return; }
+  const reg = await navigator.serviceWorker.ready;
+  const save = (sub, method) => fetch('/api/push/subscription', {
+    method, headers: {'Content-Type': 'application/json'}, body: JSON.stringify(sub.toJSON()),
+  });
+  let sub = await reg.pushManager.getSubscription();
+  if (sub) save(sub, 'POST');   // 서버 쪽 구독 정보·언어를 최신으로 맞춘다
+  const render = () => {
+    document.getElementById('push-row').hidden = false;
+    btn.classList.toggle('on', !!sub);
+    btn.setAttribute('aria-checked', !!sub);
+  };
+  render();
+  btn.addEventListener('click', async () => {
+    msg.textContent = '';
+    try {
+      if (sub) {
+        await save(sub, 'DELETE');
+        await sub.unsubscribe();
+        sub = null;
+      } else {
+        if (await Notification.requestPermission() !== 'granted') { msg.textContent = T.denied; return; }
+        const raw = atob(KEY.replace(/-/g, '+').replace(/_/g, '/'));
+        const created = await reg.pushManager.subscribe({
+          userVisibleOnly: true, applicationServerKey: Uint8Array.from(raw, (c) => c.charCodeAt(0)),
+        });
+        if (!(await save(created, 'POST')).ok) { await created.unsubscribe(); throw new Error('save'); }
+        sub = created;
+      }
+    } catch (e) {
+      msg.textContent = T.failed;
+    }
+    render();
+  });
+})();
+</script>
+{{ alert_assets() }}
+{% endif %}
+
+<div class="card">
+  <h2>{{ t("설정") }}</h2>
+  <div class="set-row"><span>{{ t("언어") }}</span>{% include "language.html" %}</div>
+  <div class="set-row"><span>{{ t("라이트/다크 전환") }}</span>{% include "_theme_btn.html" %}</div>
+  <div class="set-row"><span>{{ username }}</span>
+    <form method="post" action="/logout"><button type="submit" class="out tap">{{ t("로그아웃") }}</button></form>
+  </div>
+</div>
 </div>
 
 {% endblock %}

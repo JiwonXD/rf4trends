@@ -1,0 +1,119 @@
+{# 앱다운 동작: 테마 전환, 바텀 시트, 안드로이드 뒤로가기(상위 화면으로 / 첫 화면에선 2초 안에 두 번 눌러 종료).
+   뒤로가기 처리는 모바일 터치 화면과 설치된 앱에서만 켠다 — PC 브라우저의 뒤로가기는 그대로 둔다. #}
+<script>
+(function () {
+  var root = document.documentElement, body = document.body;
+
+  // 테마 전환: 지금 보이는 테마의 반대로 바꾸고 이 기기에 기억
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('[data-theme-toggle]')) return;
+    var dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    root.dataset.theme = dark ? 'light' : 'dark';
+    try { localStorage.setItem('rf4-theme', root.dataset.theme); } catch (err) {}
+  });
+
+  // 상위 화면: 탭 화면은 홈, 어종 상세는 들어오기 전 탭
+  var tab = body.dataset.tab, parent = body.dataset.parent || '';
+  try {
+    if (tab === 'detail') parent = sessionStorage.getItem('rf4-tab') || parent;
+    else if (tab) sessionStorage.setItem('rf4-tab', location.pathname + location.search);
+  } catch (err) {}
+  document.querySelectorAll('[data-up]').forEach(function (a) { a.href = parent || '/'; });
+
+  var app = matchMedia('(display-mode: standalone)').matches ||
+            matchMedia('(max-width: 759px) and (pointer: coarse)').matches;
+
+  // 바텀 시트: [data-sheet-open="시트id"]로 열고, 배경·닫기 버튼·뒤로가기로 닫는다
+  var sheet = null;
+  function setSheet(el, open) {
+    el.classList.toggle('open', open);
+    var scrim = document.querySelector('[data-scrim="' + el.id + '"]');
+    if (scrim) scrim.classList.toggle('open', open);
+    el.setAttribute('aria-hidden', open ? 'false' : 'true');
+    sheet = open ? el : null;
+  }
+  function closeSheet() {
+    if (!sheet) return;
+    if (app && history.state && history.state.rf4 === 'sheet') history.back();   // popstate에서 닫힘
+    else setSheet(sheet, false);
+  }
+  document.addEventListener('click', function (e) {
+    var opener = e.target.closest('[data-sheet-open]');
+    if (opener) {
+      var el = document.getElementById(opener.dataset.sheetOpen);
+      if (el && !sheet) { setSheet(el, true); if (app) history.pushState({ rf4: 'sheet' }, ''); }
+      return;
+    }
+    if (e.target.closest('[data-sheet-close]')) closeSheet();
+  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
+
+  if (!app) return;
+
+  // 방문 기록을 [상위 표식, 지금 화면] 두 칸으로 유지한다.
+  // 뒤로가기는 표식으로 내려오며 popstate가 되고, 그때 상위 화면으로 바꿔 끼운다(기록 되감기 아님).
+  var st = history.state && history.state.rf4;
+  if (st === 'up') {                       // 표식 칸에 새로 도착(새로고침 등) = 뒤로가기를 누른 것
+    if (parent) { location.replace(parent); return; }
+    history.pushState({ rf4: 'page' }, '');
+  } else if (st !== 'page' && st !== 'sheet') {
+    history.replaceState({ rf4: 'up' }, '');
+    history.pushState({ rf4: 'page' }, '');
+  }
+
+  var pending = null, onMarker = false, timer = null;
+  function go(href) {                      // 앱 안 이동: 표식 칸으로 내려간 뒤 그 칸을 새 화면으로 교체
+    if (onMarker) { location.replace(href); return; }
+    pending = href;
+    history.go(history.state && history.state.rf4 === 'sheet' ? -2 : -1);
+  }
+  function toast(text) {
+    var el = document.createElement('div');
+    el.className = 'toast'; el.setAttribute('role', 'status'); el.textContent = text;
+    body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2000);
+  }
+
+  addEventListener('popstate', function (e) {
+    var s = e.state && e.state.rf4;
+    if (pending) { var h = pending; pending = null; location.replace(h); return; }
+    if (sheet) { setSheet(sheet, false); return; }
+    if (s !== 'up') return;
+    if (parent) { location.replace(parent); return; }
+    // 첫 화면: 안내만 하고 표식 칸에 머문다. 2초 안에 다시 누르면 기록이 없으니 앱이 닫힌다.
+    onMarker = true;
+    toast(body.dataset.exitMsg || '');
+    clearTimeout(timer);
+    timer = setTimeout(function () { onMarker = false; history.pushState({ rf4: 'page' }, ''); }, 2000);
+  });
+
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest('a[href]');
+    if (!a || a.target || a.hasAttribute('download')) return;
+    var u = new URL(a.href, location.href);
+    if (u.origin !== location.origin) return;
+    e.preventDefault();
+    if (u.href === location.href) { scrollTo({ top: 0, behavior: 'smooth' }); return; }   // 지금 탭을 다시 누르면 맨 위로
+    go(u.href);
+  });
+
+  // 폼 전송도 기록을 늘리지 않게: 다른 화면으로 가면 go, 같은 화면이면 내용만 교체하거나 새로고침
+  document.addEventListener('submit', function (e) {
+    var f = e.target;
+    if (e.defaultPrevented || (f.getAttribute('method') || '').toLowerCase() !== 'post') return;
+    e.preventDefault();
+    fetch(f.action, { method: 'POST', body: new URLSearchParams(new FormData(f)) }).then(function (r) {
+      if (r.redirected && new URL(r.url).pathname !== location.pathname) return go(r.url);
+      if (!body.hasAttribute('data-swap')) return location.reload();
+      return r.text().then(function (html) {
+        var d = new DOMParser().parseFromString(html, 'text/html');
+        document.title = d.title;
+        body.innerHTML = d.body.innerHTML;
+        history.replaceState(history.state, '', r.url);
+        scrollTo(0, 0);
+      });
+    }).catch(function () { f.submit(); });
+  });
+})();
+</script>

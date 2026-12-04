@@ -1,0 +1,8 @@
+{# 하단 탭 (760px 미만에서만 보임). 내 정보는 비로그인이면 로그인 화면. #}
+{% set w = window or 'today' %}
+<nav class="tabbar" aria-label="{{ t('메뉴') }}">
+  <a href="/?window={{ w }}" class="tap{{ ' on' if tab == 'home' }}"><svg class="i" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>{{ t("홈") }}</a>
+  <a href="/onboarding?window={{ w }}" class="tap{{ ' on' if tab == 'species' }}"><svg class="i" viewBox="0 0 24 24"><path d="M3.5 12c2.4-3.4 5.8-5.3 9.6-5.3 3.5 0 6.1 2.3 7.4 5.3-1.3 3-3.9 5.3-7.4 5.3-3.8 0-7.2-1.9-9.6-5.3z"/><path d="M3.5 12 1.5 8.5M3.5 12l-2 3.5"/><circle cx="16" cy="11" r=".6"/></svg>{{ t("어종") }}</a>
+  <a href="/ranks?window={{ w }}" class="tap{{ ' on' if tab == 'ranks' }}"><svg class="i" viewBox="0 0 24 24"><path d="M4 20v-7h4.5v7M9.75 20V6h4.5v14M15.5 20v-9.5H20V20"/></svg>{{ t("순위") }}</a>
+  <a href="{{ '/me' if username is defined and username else '/login' }}" class="tap{{ ' on' if tab == 'me' }}"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>{{ t("내 정보") }}</a>
+</nav>

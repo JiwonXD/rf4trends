@@ -120,3 +120,42 @@ RF4 트렌드 — 로그인,RF4 Trends — Log in,RF4 Тренды — Вход,
 © 모든 게임 콘텐츠 및 자료의 저작권은 원작자에게 있습니다.,© All game content and materials belong to their respective copyright holders.,© Все права на игровые материалы принадлежат их правообладателям.,© 所有游戏内容及资料的版权归原权利人所有。
 하면 선호 어종만 모아볼 수 있어요.," to see only your favorite species."," — и смотрите только любимые виды.",后即可只查看关注的鱼种。
 활성도를 집계하는 중이에요. 잠시 후 새로고침해 주세요.,"Activity is being calculated. Please refresh in a moment.","Активность рассчитывается. Обновите страницу чуть позже.",正在统计活跃度，请稍后刷新。
+레어 트로피 {n}건 · 최고 {weight},{n} rare trophy catch(es) · best {weight},Редких трофеев: {n} · лучший {weight},稀有奖杯 {n} 条 · 最重 {weight}
+활성도 {score}점 (알림 기준 {threshold}점) · {waterbody},Activity {score} (alert at {threshold}) · {waterbody},Активность {score} (порог {threshold}) · {waterbody},活跃度 {score} 分（提醒阈值 {threshold} 分）· {waterbody}
+활성도 기준은 1~100 사이로 입력해 주세요.,Enter an activity threshold between 1 and 100.,Введите порог активности от 1 до 100.,请输入 1~100 之间的活跃度阈值。
+푸시 알림,Push notifications,Push-уведомления,推送通知
+이 브라우저는 푸시 알림을 지원하지 않습니다.,This browser does not support push notifications.,Этот браузер не поддерживает push-уведомления.,此浏览器不支持推送通知。
+알림 권한이 거부되었습니다. 브라우저(앱) 설정에서 알림을 허용해 주세요.,Notification permission was denied. Please allow notifications in your browser (app) settings.,Доступ к уведомлениям запрещён. Разрешите уведомления в настройках браузера (приложения).,通知权限被拒绝。请在浏览器（应用）设置中允许通知。
+알림 설정에 실패했습니다. 잠시 후 다시 시도해 주세요.,Failed to set up notifications. Please try again later.,Не удалось настроить уведомления. Попробуйте позже.,通知设置失败，请稍后重试。
+알림,Alerts,Оповещения,提醒
+저장했습니다.,Saved.,Сохранено.,已保存。
+저장에 실패했습니다.,Failed to save.,Не удалось сохранить.,保存失败。
+트로피 {n}건 · 최고 {weight},{n} trophy catch(es) · best {weight},Трофеев: {n} · лучший {weight},奖杯 {n} 条 · 最重 {weight}
+이 기기에서 알림을 켜면 어종별 알림 설정에 맞춰 즐겨찾기 어종 알림을 받습니다.,Turn on notifications on this device to receive favorite-species alerts as set in Alerts by species.,"Включите уведомления на этом устройстве, чтобы получать оповещения по избранным видам согласно настройкам по видам.",在此设备上开启通知后，即可按“按鱼种提醒设置”收到关注鱼种提醒。
+이 기기에서 알림 받기,Get notifications on this device,Получать уведомления на этом устройстве,在此设备上接收通知
+기기(브라우저)마다 따로 켜요.,Turned on separately for each device (browser).,Включается отдельно на каждом устройстве (браузере).,每台设备（浏览器）需分别开启。
+어종별 알림 설정,Alerts by species,Оповещения по видам,按鱼种提醒设置
+뒤로,Back,Назад,返回
+활성도 기준점수,Activity threshold,Порог активности,活跃度阈值
+홈,Home,Главная,首页
+어종,Species,Рыбы,鱼种
+순위,Rankings,Рейтинг,排行
+내 정보,Me,Профиль,我的
+메뉴,Menu,Меню,菜单
+라이트/다크 전환,Light/dark theme,Светлая/тёмная тема,浅色/深色主题
+내 어종,My species,Мои рыбы,我的鱼种
+전체 어종,All species,Все рыбы,全部鱼种
+상태로 거르기,Filter by status,Фильтр по состоянию,按状态筛选
+전체,All,Все,全部
+이 상태인 어종이 없어요,No species in this status,Нет рыб с таким состоянием,没有此状态的鱼种
+닫기,Close,Закрыть,关闭
+활성도 제보,Report activity,Сообщить активность,报告活跃度
+활성도 제보하기,Report activity,Сообщить активность,报告活跃度
+제보할 수역을 고르세요,Choose a water body to report,Выберите водоём для отчёта,请选择要报告的水域
+설정,Settings,Настройки,设置
+한 번 더 누르면 종료돼요,Press back again to exit,Нажмите ещё раз для выхода,再按一次退出
+즐겨찾기만,Favorites only,Только избранные,仅关注
+켜 둔 것만,Alerts on only,Только включённые,仅已开启
+조건에 맞는 어종이 없어요.,No species match.,Нет подходящих видов.,没有符合条件的鱼种。
+점 이상,+,и выше,分以上
+보이는 어종 모두,All shown,Все показанные,全部显示的鱼种
