@@ -141,6 +141,13 @@ a.cell::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 
   <div class="cell"><span class="k">{{ t("라이트/다크 전환") }}</span>{% include "_theme_btn.html" %}</div>
 </div>
 <form class="grp" method="post" action="/logout"><button type="submit" class="cell out">{{ t("로그아웃") }}</button></form>
+
+{# 회원 탈퇴(D-68) — 플레이스토어 계정 삭제 정책 #}
+<form class="grp" method="post" action="/me/delete" onsubmit="return confirm(this.dataset.msg)" data-msg="{{ t('계정과 설정이 모두 삭제되고 되돌릴 수 없습니다. 탈퇴할까요?') }}">
+  <label class="cell"><span class="k">{{ t("현재 비밀번호") }}</span><input name="password" type="password" required></label>
+  <button type="submit" class="cell out">{{ t("회원 탈퇴") }}</button>
+</form>
+<div class="grp"><a class="cell tap" href="/privacy"><span class="k">{{ t("개인정보처리방침") }}</span></a></div>
 </div>
 
 {% endblock %}
