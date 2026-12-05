@@ -827,6 +827,23 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 390px 라이트·다크, PC 1440px·1000px 캡처로 확인.
 - **파일**: rf4site/app.py, rf4site/templates/(species·onboarding·alerts·_alert_buttons), rf4site/ui_translations.csv, tools/test_app.py
 
+### 12-05 · 모바일 엄지 도달 범위 정비
+
+`[변경]` **어종 목록 '즐겨찾기만' 버튼을 오른쪽으로(D-70)**
+
+- 엄지가 닿기 쉽게 '선택한 어종 N종'과 자리를 바꿈.
+
+`[변경]` **작은 버튼 터치 범위 확대(D-70)**
+
+- 6h/24h, 거르기 칩, 확인, 뒤로, 작은 링크의 누르는 범위를 44px 이상으로 넓힘. 보이는 크기는 그대로.
+- 점수 칸과 확인 버튼만 모바일에서 조금 키움.
+
+`[변경]` **목록 줄 눌림 표시 지연(D-70)**
+
+- 스크롤하려고 손만 댔을 때 줄이 흐려지지 않게, 눌림 표시를 0.1초 늦춤. 줄 전체는 계속 누를 수 있음.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 390px에서 각 버튼 바깥 20px 지점을 눌러도 그 버튼이 잡히는지 확인.
+- **파일**: rf4site/templates/(_app_head·_alert_buttons·onboarding)
+
 ---
 
 ## 부록 — 운영 환경

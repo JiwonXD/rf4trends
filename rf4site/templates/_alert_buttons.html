@@ -38,6 +38,7 @@
 .a-ok { height: 28px; padding: 0 10px; margin-left: 2px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 700;
         background: var(--accent); color: var(--on-accent); cursor: pointer; }
 .a-ok:disabled { background: var(--surface-2); color: var(--faint); cursor: default; }
+@media (max-width: 759px) { .a-th input, .a-ok { height: 34px; } }  /* 모바일은 손가락 크기에 맞춰 조금 크게 */
 button.a-trophy { --c: var(--active); }  /* 트로피 노랑 */
 button.a-rare   { --c: var(--strong); }  /* 레어 파랑 */
 button.a-score  { --c: var(--ok); }      /* 활성도 초록 */
