@@ -371,10 +371,11 @@ def top_active(window, limit=5):
     return cards[:limit]
 
 
-def all_cards(window):
-    """비로그인 대시보드용 전 어종 카드(D-59). top_active와 같은 이유로 스토어만 읽고
-    즉석 계산으로 폴백하지 않는다 — 스토어가 비면 빈 리스트."""
-    return dashboard(None, list(_store.get(window, {})), window)
+def all_cards(window, conn=None, favorites=()):
+    """대시보드 '전체' 카드(비로그인 D-59, 로그인 사용자의 내 어종/전체 전환 D-71). top_active와 같은 이유로
+    스토어만 읽고 즉석 계산으로 폴백하지 않는다 — 스토어가 비면 빈 리스트. 단 favorites(로그인 사용자의
+    즐겨찾기)는 스토어에 없어도 conn으로 계산해 넣는다 — '내 어종'은 이 목록을 거른 것이라 빠지면 안 됨."""
+    return dashboard(conn, list(dict.fromkeys([*_store.get(window, {}), *favorites])), window)
 
 
 def dashboard(conn, favorites, window="today"):

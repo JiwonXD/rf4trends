@@ -273,10 +273,9 @@ def dashboard(request: Request, window: str = "today"):
         has_data = conn.execute("SELECT 1 FROM catches LIMIT 1").fetchone()
         if not has_data:
             cards = []
-        elif user:
-            cards = scoring.dashboard(conn, favorites, window)
         else:
-            cards = scoring.all_cards(window)
+            # 로그인 사용자도 전 어종을 받고, '내 어종/전체' 전환은 화면에서 거른다(D-71)
+            cards = scoring.all_cards(window, conn, favorites)
 
         return templates.TemplateResponse(request, "dashboard.html", {
             "cards": cards,
@@ -284,6 +283,7 @@ def dashboard(request: Request, window: str = "today"):
             "has_data": bool(has_data),
             "last_collected": last_collected(conn),
             "username": username,
+            "favorites": set(favorites),
             **_panel_context(conn, uid, window),
         })
     finally:
