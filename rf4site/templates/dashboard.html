@@ -10,6 +10,10 @@
 .lib-head { display: flex; align-items: baseline; justify-content: space-between; margin: 26px 0 10px; }
 .lib-head h2 { font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
 .lib-head a { font-size: 13px; font-weight: 700; color: var(--muted); }
+/* 내 어종 / 전체 전환(D-71): 제목 두 개를 나란히 두고 고른 쪽만 진하게 */
+.scope { display: flex; gap: 14px; }
+.scope button { border: 0; background: none; padding: 0; font: inherit; color: var(--faint); cursor: pointer; }
+.scope button.on { color: var(--text); }
 .lib .chips { margin-bottom: 8px; }
 .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 28px; align-items: start; }
 .notice { font-size: 13px; color: var(--muted); margin: 4px 0 6px; }
@@ -74,7 +78,11 @@
   {% if has_data %}
   <section class="lib">
     <div class="lib-head">
-      <h2>{{ t("내 어종") if username else t("전체 어종") }}</h2>
+      {% if username %}
+      <h2 class="scope" role="group"><button type="button" class="tap on" data-scope="mine">{{ t("내 어종") }}</button><button type="button" class="tap" data-scope="all">{{ t("전체") }}</button></h2>
+      {% else %}
+      <h2>{{ t("전체 어종") }}</h2>
+      {% endif %}
       <a class="tap" href="/onboarding?window={{ window }}">{{ t("어종 관리") }}</a>
     </div>
     {% if not username %}
@@ -94,7 +102,7 @@
       {% set cls = state_cls[c.state] %}
       {% set ic = fish_icon(c.species) %}{# 아이콘이 있으면 왼쪽은 아이콘, 점수는 오른쪽 끝으로(D-65) #}
       {% if c.state != '비활성' %}
-      <a class="row tap st-{{ cls }}" data-state="{{ c.state }}" href="/species/{{ c.species | urlencode }}?window={{ window }}">
+      <a class="row tap st-{{ cls }}" data-state="{{ c.state }}" data-mine="{{ 1 if c.species in favorites else 0 }}" href="/species/{{ c.species | urlencode }}?window={{ window }}">
         <div class="sq num{{ ' pic' if ic }}">{% if ic %}<img src="{{ ic }}" alt="" loading="lazy">{% else %}{{ c.score }}{% endif %}</div>
         <div class="mid">
           <div class="t">{{ tr_name('species', c.species) }}</div>
@@ -104,7 +112,7 @@
         {% if ic %}<b class="rsc num">{{ c.score }}</b>{% endif %}
       </a>
       {% else %}
-      <a class="row tap dim st-off" data-state="{{ c.state }}" href="/species/{{ c.species | urlencode }}?window={{ window }}">
+      <a class="row tap dim st-off" data-state="{{ c.state }}" data-mine="{{ 1 if c.species in favorites else 0 }}" href="/species/{{ c.species | urlencode }}?window={{ window }}">
         <div class="sq{{ ' pic' if ic }}">{% if ic %}<img src="{{ ic }}" alt="" loading="lazy">{% else %}–{% endif %}</div>
         <div class="mid">
           <div class="t">{{ tr_name('species', c.species) }}</div>
@@ -115,7 +123,8 @@
     {% endfor %}
     </div>
     <p id="nofilter" class="sub" style="display:none; padding:16px 0;">{{ t("이 상태인 어종이 없어요") }}</p>
-    {% if cards[0].state == '비활성' and window == '6h' %}
+    {% set mine = cards | selectattr('species', 'in', favorites) | list if username else cards %}{# 로그인이면 내 어종 기준(D-71) #}
+    {% if mine and mine[0].state == '비활성' and window == '6h' %}
       <p class="sub" style="text-align:center; margin-top:16px;">
         {{ t("6시간 창에는 표본이 적습니다 —") }} <a href="?window=today" style="color:var(--accent);">{{ t("오늘로 넓혀보세요") }}</a>
       </p>
@@ -128,17 +137,31 @@
 </div>
 
 <script>
-// 상태 필터 칩: 화면에서만 거른다(점수·분류는 서버 값 그대로)
-document.querySelectorAll('[data-filter]').forEach(chip => chip.addEventListener('click', () => {
-  const want = chip.dataset.filter;
-  document.querySelectorAll('[data-filter]').forEach(c => c.classList.toggle('on', c === chip));
-  let shown = 0;
-  document.querySelectorAll('#cards .row').forEach(r => {
-    const show = !want || r.dataset.state === want;
-    r.style.display = show ? '' : 'none';
-    if (show) shown++;
-  });
-  document.getElementById('nofilter').style.display = shown ? 'none' : 'block';
-}));
+// 상태 필터 칩과 내 어종/전체 전환(D-71): 화면에서만 거른다(점수·분류는 서버 값 그대로). 들어올 때마다 내 어종부터
+(() => {
+  const scopes = [...document.querySelectorAll('[data-scope]')];
+  let want = '', scope = scopes.length ? 'mine' : 'all';
+  const apply = () => {
+    scopes.forEach(b => b.classList.toggle('on', b.dataset.scope === scope));
+    let shown = 0;
+    document.querySelectorAll('#cards .row').forEach(r => {
+      const show = (!want || r.dataset.state === want) && (scope === 'all' || r.dataset.mine === '1');
+      r.style.display = show ? '' : 'none';
+      if (show) shown++;
+    });
+    const none = document.getElementById('nofilter');
+    if (none) none.style.display = shown ? 'none' : 'block';
+  };
+  document.querySelectorAll('[data-filter]').forEach(chip => chip.addEventListener('click', () => {
+    want = chip.dataset.filter;
+    document.querySelectorAll('[data-filter]').forEach(c => c.classList.toggle('on', c === chip));
+    apply();
+  }));
+  scopes.forEach(b => b.addEventListener('click', () => {
+    scope = b.dataset.scope;
+    apply();
+  }));
+  apply();
+})();
 </script>
 {% endblock %}

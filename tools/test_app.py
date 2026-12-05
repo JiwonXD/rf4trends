@@ -223,13 +223,19 @@ check("즐겨찾기 TOP 어종 패널 렌더", "즐겨찾기 TOP 어종" in r.te
 check("이번 주 최다 제보 어종 패널 렌더", "이번 주 최다 제보 어종" in r.text)
 
 # 지금 뜨는 어종 패널 렌더 확인 (D-54) — 스토어에 직접 카드를 심어야 나온다(폴백 없음)
-# 즐겨찾기(검은 잉어 등)와 겹치지 않는 이름을 써서, 이 스텁이 cards(즐겨찾기 카드) 렌더에 섞이지 않게 함
+# 즐겨찾기(검은 잉어 등)와 겹치지 않는 이름을 써서, 이 스텁이 '내 어종' 줄로 잡히지 않게 함.
+# 로그인 대시보드도 '전체' 줄로 스토어 카드를 그리므로(D-71) 카드 필드를 갖춘다
 _sc._store.setdefault("today", {})["급상승어"] = {
-    "species": "급상승어", "state": _sc.STATE_STRONG, "score": 88.0, "n_total": 8}
+    "species": "급상승어", "state": _sc.STATE_STRONG, "score": 88.0, "n_total": 8, "n_rare": 0, "n_trophy": 2,
+    "n_normal": 6, "consistency": 75, "top_waterbody": "곰 호수", "top_bait": "옥수수", "low_sample": False}
 r = c.get("/")
 from urllib.parse import quote
 _panel = r.text.split("지금 뜨는 어종")[1] if "지금 뜨는 어종" in r.text else ""
 check("지금 뜨는 어종 패널 렌더", "지금 뜨는 어종" in r.text and "급상승어" in _panel)
+# 내 어종 / 전체 전환(D-71): 로그인 대시보드에 전 어종 줄이 오고, 즐겨찾기만 data-mine="1"
+check("대시보드 내 어종/전체 전환", 'data-scope="mine"' in r.text and 'data-scope="all"' in r.text
+      and 'data-mine="0" href="/species/%EA%B8%89%EC%83%81%EC%8A%B9%EC%96%B4' in r.text
+      and 'data-mine="1" href="/species/%EA%B2%80%EC%9D%80%20%EC%9E%89%EC%96%B4' in r.text)
 check("지금 뜨는 어종 패널: 활성도 점수·상세 링크 렌더",
       "88.0" in _panel and f"/species/{quote('급상승어')}?window=today" in _panel)
 _sc._store = {}  # 이후 검증은 스토어 없이(폴백 경로로) 렌더된다 — 스토어 오염 방지

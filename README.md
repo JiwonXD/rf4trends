@@ -844,6 +844,15 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 390px에서 각 버튼 바깥 20px 지점을 눌러도 그 버튼이 잡히는지 확인.
 - **파일**: rf4site/templates/(_app_head·_alert_buttons·onboarding)
 
+### 12-05 · 홈 내 어종 / 전체 전환
+
+`[기능추가]` **홈 목록 '내 어종 / 전체' 전환(D-71)**
+
+- 홈 목록 제목을 '내 어종 · 전체'로 바꾸고, 누르면 즐겨찾기 안 한 어종까지 바로 볼 수 있게 함.
+- 들어올 때는 항상 내 어종부터. 상태 칩(강한 활성·활성·탐색)과 함께 적용.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 390px 라이트·다크, PC 1440px 캡처로 확인.
+- **파일**: rf4site/app.py, rf4site/scoring.py, rf4site/templates/dashboard.html, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경
