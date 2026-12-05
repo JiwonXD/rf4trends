@@ -229,11 +229,18 @@ button.aw.aw { all: unset; display: inline-flex; flex-direction: column; align-i
   .tap:active { transform: none; opacity: .55; }
   .tile.tap:active { transform: scale(.96); opacity: 1; }
   .row.tap:active, .rank.tap:active, .cell.tap:active { opacity: 1; background: var(--press); }
+  /* 목록 줄은 눌림 표시를 살짝 늦춘다 — 스크롤하려고 손만 댔을 땐 줄이 흐려지지 않게 */
+  .grp .tap:active, .row.tap:active, .rank.tap:active, .cell.tap:active { transition-delay: .1s; }
 
   /* 세그먼트 컨트롤 */
   .seg { background: var(--fill); border-radius: 9px; padding: 2px; }
   .seg a, .topbar .controls .seg a { min-height: 30px; padding: 0 14px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--text); }
   .seg a.on { background: var(--seg-on); color: var(--text); box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
+  /* 작은 버튼은 보이는 크기는 두고 누르는 범위만 44px 이상으로 넓힌다(엄지 도달 범위 검토) */
+  .seg a, .fchip, .a-ok, .alert-card .hd a, .lib-head a { position: relative; }
+  .seg a::after, .fchip::after, .a-ok::after, .alert-card .hd a::after, .lib-head a::after {
+    content: ''; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+  .nav-back { min-width: 44px; }
   .chip { background: var(--fill); font-weight: 600; padding: 7px 14px; }
   .chip.on { background: var(--text); color: var(--bg); }
 

@@ -20,7 +20,8 @@
 #q:focus { box-shadow: 0 0 0 2px var(--accent); }
 .count { text-align: right; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
 .tools { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
-.tools .count { margin: 0 0 0 auto; }
+.tools .count { margin: 0; }
+.tools .fchip { margin-left: auto; }  /* 엄지가 닿기 쉬운 오른쪽 */
 .fchip { height: 32px; padding: 0 13px; border-radius: 999px; border: 0; background: var(--surface-2);
          color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
 .fchip.on { background: var(--text); color: var(--bg); }
@@ -62,8 +63,8 @@
 
 {% if username %}
 <div class="tools">
-  <button type="button" class="fchip tap" id="f-fav">★ {{ t("즐겨찾기만") }}</button>
   <p class="count">{{ t("선택한 어종") }} <b id="count">{{ favorites | length }}</b>{{ t("종") }}</p>
+  <button type="button" class="fchip tap" id="f-fav">★ {{ t("즐겨찾기만") }}</button>
 </div>
 {% endif %}
 
