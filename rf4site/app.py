@@ -463,7 +463,8 @@ def set_alert(request: Request, name: str, setting: dict = Body(...)):
 @app.post("/api/alert-bulk")
 def set_alert_bulk(request: Request, req: dict = Body(...)):
     """여러 어종의 알림 하나를 한꺼번에 켜고 끈다(D-63). req: {species: [...], kind: trophy|rare|threshold, on: bool,
-    threshold: 1~100(kind가 threshold이고 on일 때)}. 활성도를 켤 때 이미 켜진 어종은 원래 기준점수를 둔다."""
+    threshold: 1~100(kind가 threshold이고 on일 때), overwrite: bool}. 활성도를 켤 때 이미 켜진 어종은 원래 기준점수를 둔다.
+    overwrite면 이미 켜진 어종도 이 점수로 바꾼다(기준점수 칸의 '확인')."""
     conn = db()
     try:
         user = require_login(conn, request)
@@ -476,7 +477,8 @@ def set_alert_bulk(request: Request, req: dict = Body(...)):
         if kind == "threshold" and on and not (isinstance(threshold, (int, float)) and 1 <= threshold <= 100):
             return JSONResponse({"ok": False, "error": i18n.translate("활성도 기준은 1~100 사이로 입력해 주세요.", i18n.language(request))}, status_code=400)
         if kind == "threshold":
-            sql = ("UPDATE alert_settings SET threshold = COALESCE(threshold, ?) WHERE user_id = ? AND species = ?"
+            sql = (("UPDATE alert_settings SET threshold = ? WHERE user_id = ? AND species = ?" if req.get("overwrite")
+                    else "UPDATE alert_settings SET threshold = COALESCE(threshold, ?) WHERE user_id = ? AND species = ?")
                    if on else "UPDATE alert_settings SET threshold = NULL WHERE user_id = ? AND species = ?")
             args = (threshold,) if on else ()
         else:

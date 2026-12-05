@@ -809,6 +809,24 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과.
 - **파일**: rf4site/app.py, rf4site/auth.py, rf4site/templates/(privacy·me·base·login), rf4site/ui_translations.csv, rf4site/static/(icon-192·icon-512·badge-96), tools/test_app.py, tools/TWA_SETUP.md
 
+### 12-05 · 어종 화면 편의성
+
+`[변경]` **어종 상세 상단 버튼 재배치(D-69)**
+
+- '트로피만' 버튼을 상단 오른쪽 위로 옮김.
+- 즐겨찾기를 글자 없는 큰 별 아이콘으로 바꿔 점수 줄 오른쪽에 둠.
+
+`[기능추가]` **어종 목록 '즐겨찾기만' 거르기(D-69)**
+
+- 어종 탭에서 즐겨찾기한 어종만 볼 수 있음. 검색과 함께 적용됨.
+
+`[변경]` **활성도 기준점수 '확인' 버튼(D-69)**
+
+- 어종 상세와 어종별 알림 설정의 점수 칸 옆에 확인 버튼을 둠. 값을 바꾸면 버튼이 켜지고, 누르면 저장 후 다시 회색이 됨.
+- '보이는 어종 모두' 칸의 확인은 보이는 어종 전부의 활성도 알림을 그 점수로 켬.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 390px 라이트·다크, PC 1440px·1000px 캡처로 확인.
+- **파일**: rf4site/app.py, rf4site/templates/(species·onboarding·alerts·_alert_buttons), rf4site/ui_translations.csv, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경
