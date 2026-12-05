@@ -19,10 +19,11 @@
 </div>
 {%- endmacro %}
 
-{# 활성도 기준점수 칸 — 활성도가 켜져 있을 때만 보인다 #}
+{# 활성도 기준점수 칸 — 활성도가 켜져 있을 때만 보인다. 바꾼 점수는 '확인'(또는 Enter)을 눌러야 저장되고,
+   저장 안 된 값이 있을 때만 '확인'이 켜진다 #}
 {% macro threshold_input(threshold) -%}
 <span class="a-th"{{ ' hidden' if threshold is none }}><input type="number" min="1" max="100" step="1" aria-label="{{ t('활성도 기준점수') }}"
-  value="{{ '%g' % threshold if threshold is not none else 70 }}">{{ t("점 이상") }}</span>
+  value="{{ '%g' % threshold if threshold is not none else 70 }}">{{ t("점 이상") }}<button type="button" class="a-ok tap" disabled>{{ t("확인") }}</button></span>
 {%- endmacro %}
 
 {% macro alert_assets() -%}
@@ -34,6 +35,9 @@
 .a-th input { width: 46px; height: 28px; padding: 0 4px; font-size: 14px; font-weight: 700; text-align: center; color: var(--text);
               background: var(--surface-2); border: 0; border-radius: 8px; }
 .a-th input:focus { outline: 2px solid var(--ok); }
+.a-ok { height: 28px; padding: 0 10px; margin-left: 2px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 700;
+        background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.a-ok:disabled { background: var(--surface-2); color: var(--faint); cursor: default; }
 button.a-trophy { --c: var(--active); }  /* 트로피 노랑 */
 button.a-rare   { --c: var(--strong); }  /* 레어 파랑 */
 button.a-score  { --c: var(--ok); }      /* 활성도 초록 */
@@ -42,15 +46,17 @@ button.a-score  { --c: var(--ok); }      /* 활성도 초록 */
 <script>
 document.querySelectorAll('.abtns').forEach((box) => {
   const [trophy, rare, score] = box.querySelectorAll('.aw');
-  const num = box.querySelector('.a-th input');
+  const num = box.querySelector('.a-th input'), ok = box.querySelector('.a-ok');
   const msg = document.querySelector('.alert-msg');
   const isOn = (el) => el.classList.contains('on');
+  num.dataset.saved = num.value;  // 서버에 저장된 점수 — 일괄 적용(alerts.html)도 이 값을 맞춘다
   const save = async () => {
     const res = await fetch('/api/alerts/' + encodeURIComponent(box.dataset.species), {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({trophy: isOn(trophy), rare: isOn(rare), threshold: isOn(score) ? Number(num.value) : null}),
     });
     const data = await res.json().catch(() => ({}));
+    if (res.ok) { num.dataset.saved = num.value; ok.disabled = true; }
     if (msg) {
       msg.textContent = res.ok ? {{ t("저장했습니다.") | tojson }} : (data.error || {{ t("저장에 실패했습니다.") | tojson }});
       msg.style.color = res.ok ? 'var(--ok)' : 'var(--err)';
@@ -62,7 +68,9 @@ document.querySelectorAll('.abtns').forEach((box) => {
     if (sw === score) num.parentElement.hidden = !on;
     save();
   }));
-  num.addEventListener('change', save);
+  num.addEventListener('input', () => { ok.disabled = num.value === num.dataset.saved; });
+  num.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
+  ok.addEventListener('click', save);
 });
 </script>
 {%- endmacro %}

@@ -19,6 +19,11 @@
      background: var(--surface-2); color: var(--text); outline: none; }
 #q:focus { box-shadow: 0 0 0 2px var(--accent); }
 .count { text-align: right; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+.tools { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.tools .count { margin: 0 0 0 auto; }
+.fchip { height: 32px; padding: 0 13px; border-radius: 999px; border: 0; background: var(--surface-2);
+         color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
+.fchip.on { background: var(--text); color: var(--bg); }
 .count b { color: var(--text); }
 .sp { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--line); margin: 0; padding: 0 0 0 4px; border-radius: 0; }
 .sp-link { flex: 1; min-width: 0; padding: 14px 4px; font-size: 16px; font-weight: 600; }
@@ -34,6 +39,8 @@
   #q { height: 38px; padding-left: 34px; font-size: 17px; border-radius: 11px; background: var(--fill); }
   #q:focus { box-shadow: none; }
   .count { padding: 0 4px; margin-bottom: 8px; }
+  .tools { margin-bottom: 8px; }
+  .fchip { background: var(--fill); color: var(--text); font-weight: 600; }
   .grp > .sp { border-bottom: 0; padding: 0 4px 0 16px; }
   .sp-link { padding: 9px 0; font-size: 17px; font-weight: 400; }
   .grp > .sp { --sep-left: 62px; }
@@ -54,7 +61,10 @@
 </div>
 
 {% if username %}
-<p class="count">{{ t("선택한 어종") }} <b id="count">{{ favorites | length }}</b>{{ t("종") }}</p>
+<div class="tools">
+  <button type="button" class="fchip tap" id="f-fav">★ {{ t("즐겨찾기만") }}</button>
+  <p class="count">{{ t("선택한 어종") }} <b id="count">{{ favorites | length }}</b>{{ t("종") }}</p>
+</div>
 {% endif %}
 
 {% if not species %}
@@ -82,16 +92,22 @@
 const q = document.getElementById('q');
 const rows = [...document.querySelectorAll('.row')];
 const noresult = document.getElementById('noresult');
-q.addEventListener('input', () => {
+const fFav = document.getElementById('f-fav');
+// 검색어 + '즐겨찾기만'으로 거른다. 별을 꺼도 바로 사라지지 않고 다음 거르기 때 빠진다
+const apply = () => {
   const v = q.value.trim().toLocaleLowerCase();
+  const favOnly = fFav && fFav.classList.contains('on');
   let visible = 0;
   rows.forEach(r => {
-    const show = !v || r.dataset.search.toLocaleLowerCase().includes(v);
+    const show = (!v || r.dataset.search.toLocaleLowerCase().includes(v))
+      && (!favOnly || r.querySelector('.star').dataset.on === '1');
     r.style.display = show ? 'flex' : 'none';
     if (show) visible++;
   });
   noresult.style.display = visible ? 'none' : 'block';
-});
+};
+q.addEventListener('input', apply);
+if (fFav) fFav.addEventListener('click', () => { fFav.classList.toggle('on'); apply(); });
 
 const countEl = document.getElementById('count');
 const goEl = document.getElementById('go');

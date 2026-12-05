@@ -121,29 +121,37 @@
   apply();
 
   bulkTh.hidden = false;
+  const bulkOk = bulkTh.querySelector('.a-ok');
+  bulkOk.disabled = false;
   const msg = document.querySelector('.al-filters .alert-msg');
-  bulkSw.forEach((sw, i) => sw.addEventListener('click', async () => {
-    const on = !sw.classList.contains('on'), kind = kinds[i], th = Number(bulkNum.value);
+  // overwrite: '확인'은 보이는 어종 전부를 이 점수로 켠다(이미 켜진 어종의 기준점수도 바꿈). 스위치는 원래 점수를 둔다
+  const bulkSave = async (i, on, overwrite) => {
+    const kind = kinds[i], th = Number(bulkNum.value);
     const shown = visible();
     if (!shown.length) return;
     const res = await fetch('/api/alert-bulk', {
       method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({kind, on, threshold: th, species: shown.map((r) => r.dataset.species)}),
+      body: JSON.stringify({kind, on, threshold: th, overwrite, species: shown.map((r) => r.dataset.species)}),
     });
     const data = await res.json().catch(() => ({}));
     msg.style.color = res.ok ? 'var(--ok)' : 'var(--err)';
-    msg.textContent = res.ok ? '' : (data.error || {{ t("저장에 실패했습니다.") | tojson }});
+    msg.textContent = res.ok ? (overwrite ? {{ t("저장했습니다.") | tojson }} : '') : (data.error || {{ t("저장에 실패했습니다.") | tojson }});
     if (!res.ok) return;
     shown.forEach((r) => {
       if (kind === 'threshold') {
-        const box = r.querySelector('.a-th');
-        if (on && !r.querySelectorAll('.aw')[2].classList.contains('on')) box.querySelector('input').value = th;
+        const box = r.querySelector('.a-th'), input = box.querySelector('input');
+        if (on && (overwrite || !r.querySelectorAll('.aw')[2].classList.contains('on'))) {
+          input.value = th; input.dataset.saved = input.value; box.querySelector('.a-ok').disabled = true;
+        }
         box.hidden = !on;
       }
       setSw(r.querySelectorAll('.aw')[i], on);
     });
     syncBulk();
-  }));
+  };
+  bulkSw.forEach((sw, i) => sw.addEventListener('click', () => bulkSave(i, !sw.classList.contains('on'), false)));
+  bulkOk.addEventListener('click', () => bulkSave(2, true, true));
+  bulkNum.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); bulkSave(2, true, true); } });
 })();
 </script>
 {% endblock %}
