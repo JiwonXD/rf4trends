@@ -965,6 +965,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 390px 라이트·다크 캡처, 내 정보에서 눌러 알림 모드로 열리는 흐름 확인.
 - **파일**: rf4site/app.py, rf4site/templates/onboarding.html, rf4site/templates/_alert_list.html(새로, alerts.html 삭제), rf4site/templates/me.html, rf4site/templates/species.html, rf4site/templates/_alert_buttons.html, tools/test_app.py
 
+`[신규]` **내 정보에 앱 설치 버튼 추가(D-84)**
+
+- 안드로이드는 '앱 설치'를 누르면 바로 설치 창이 뜸.
+- 아이폰은 누르면 'Safari 공유 버튼 → 홈 화면에 추가' 안내가 나옴.
+- 이미 앱(홈 화면·플레이스토어 앱)으로 연 경우엔 보이지 않음.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 390px 안드로이드(설치 신호 흉내)·아이폰 UA 라이트·다크 캡처.
+- **파일**: rf4site/templates/me.html, rf4site/ui_translations.csv
+
 ---
 
 ## 부록 — 운영 환경
