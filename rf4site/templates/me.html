@@ -83,7 +83,7 @@ a.cell::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 
     <span class="k">{{ t("이 기기에서 알림 받기") }}</span>
     {{ switch('a-device', '', false) }}
   </div>
-  <a class="cell tap" href="/me/alerts"><span class="k">{{ t("어종별 알림 설정") }}</span></a>
+  <a class="cell tap" href="/onboarding?mode=alert"><span class="k">{{ t("어종별 알림 설정") }}</span></a>
 </div>
 <p class="grp-f" id="push-msg"></p>
 <script>

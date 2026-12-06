@@ -50,7 +50,7 @@ document.querySelectorAll('.abtns').forEach((box) => {
   const num = box.querySelector('.a-th input'), ok = box.querySelector('.a-ok');
   const msg = document.querySelector('.alert-msg');
   const isOn = (el) => el.classList.contains('on');
-  num.dataset.saved = num.value;  // 서버에 저장된 점수 — 일괄 적용(alerts.html)도 이 값을 맞춘다
+  num.dataset.saved = num.value;  // 서버에 저장된 점수 — 일괄 적용(_alert_list.html)도 이 값을 맞춘다
   const save = async () => {
     const res = await fetch('/api/alerts/' + encodeURIComponent(box.dataset.species), {
       method: 'POST', headers: {'Content-Type': 'application/json'},

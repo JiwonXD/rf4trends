@@ -341,7 +341,7 @@ def ranks_page(request: Request, window: str | None = None):
 
 
 @app.get("/onboarding")
-def onboarding(request: Request, window: str | None = None):
+def onboarding(request: Request, window: str | None = None, mode: str | None = None):
     conn = db()
     try:
         # 비로그인도 어종 목록은 볼 수 있다(D-58). 별표를 누르면 로그인으로 보낸다.
@@ -356,6 +356,8 @@ def onboarding(request: Request, window: str | None = None):
             "window": pick_window(request, window),
             "first_visit": bool(user) and len(favorites) == 0,
             "username": username,
+            "alert_rows": _alert_rows(conn, uid) if user and push.enabled() else None,   # 알림 모드(D-83)
+            "mode": mode,
         })
     finally:
         conn.close()
@@ -639,20 +641,14 @@ def _alert_rows(conn, uid):
 
 @app.get("/me/alerts")
 def alerts_page(request: Request):
-    """어종별 알림 설정(D-63) — 어종마다 트로피·레어·활성도 ON/OFF 스위치. 검색·즐겨찾기만·켜 둔 것만 거르기와
-    보이는 어종 한꺼번에 켜기·끄기(/api/alert-bulk)."""
+    """어종별 알림 설정(D-63) — 어종 화면의 알림 모드로 옮김(D-83). 예전 링크를 위해 그리로 보낸다."""
     conn = db()
     try:
-        user = require_login(conn, request)
-        if not user:
+        if not require_login(conn, request):
             return RedirectResponse("/login")
         if not push.enabled():
             return RedirectResponse("/me")
-        rows = _alert_rows(conn, user[0])
-        return templates.TemplateResponse(request, "alerts.html", {
-            "rows": rows, "has_favorites": any(r[4] for r in rows),
-            "username": user[1], "window": pick_window(request, None), "last_collected": last_collected(conn),
-        })
+        return RedirectResponse("/onboarding?mode=alert")
     finally:
         conn.close()
 

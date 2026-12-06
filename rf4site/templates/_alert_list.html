@@ -1,25 +1,7 @@
-{% extends "base.html" %}
-{# 어종별 알림 설정(D-63) — 전 어종의 트로피·레어·활성도 ON/OFF 스위치.
-   위쪽 고정 도구줄: 검색·즐겨찾기만·켜 둔 것만 거르기 + '한꺼번에' 패널(보이는 어종 일괄 켜기·끄기) #}
+{# 어종별 알림 목록(D-63) — 머리줄·보이는 어종 일괄 줄·어종 줄 + 거르기/일괄 저장 스크립트. 알림 설정 화면과 어종 화면 알림 모드가 같이 쓴다.
+   바깥 페이지가 #q(검색)·#f-fav(즐겨찾기만)·#f-on(켜 둔 것만)·.alert-msg를 둔다 #}
 {% from "_alert_buttons.html" import switch, threshold_input, alert_assets with context %}
-{% block title %}{{ t('어종별 알림 설정') }}{% endblock %}
-{% block tab %}me{% endblock %}
-{% block parent %}/me{% endblock %}
-{% block nav_left %}<span class="nav-left"><a data-up class="nav-back tap" href="/me" aria-label="{{ t('뒤로') }}"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>{{ t("내 정보") }}</a></span>{% endblock %}
-{% block head %}
 <style>
-.al { max-width: 640px; }
-.al-top { display: flex; align-items: center; gap: 12px; margin: 6px 0 12px; }
-.al-top h1 { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; }
-.al-tools { position: sticky; top: 0; z-index: 5; background: var(--bg); padding: 6px 0 10px; }
-.al-search { width: 100%; height: 44px; padding: 0 16px; font-size: 15px; border: 0; border-radius: 999px;
-             background: var(--surface); color: var(--text); outline: none; }
-.al-search:focus { box-shadow: 0 0 0 2px var(--accent); }
-.al-filters { display: flex; gap: 6px; margin-top: 10px; align-items: center; }
-.al-filters .cnt { margin-left: auto; font-size: 13px; color: var(--faint); }
-.fchip { height: 32px; padding: 0 13px; border-radius: 999px; border: 0; background: var(--surface);
-         color: var(--muted); font-size: 13px; font-weight: 700; cursor: pointer; }
-.fchip.on { background: var(--text); color: var(--bg); }
 /* 목록 한 장: 머리줄 + 어종 줄. 스위치 세 열은 머리줄과 같은 폭으로 맞춘다 */
 .al-list { background: var(--surface); border-radius: 18px; padding: 0 16px; }
 .al-row { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
@@ -37,13 +19,6 @@
 .al-row[hidden] { display: none; }
 #none { padding: 28px 0; text-align: center; color: var(--faint); font-size: 14px; }
 @media (max-width: 759px) {
-  .al-top .icon-btn { display: none; }   /* 뒤로는 상단 바로 */
-  .al-top { margin: 0; }
-  .al-top h1 { font-size: 30px; font-weight: 800; margin: 2px 0 8px; }
-  .al-tools { top: calc(48px + env(safe-area-inset-top)); margin: 0 -16px; padding: 4px 16px 10px; }
-  .al-search { height: 38px; padding: 0 12px; font-size: 17px; border-radius: 11px; background: var(--fill); }
-  .al-search:focus { box-shadow: none; }
-  .fchip { background: var(--fill); color: var(--text); font-weight: 600; }
   .al-list { border-radius: 14px; }
   .al-row { border-top-width: .5px; }
   .al-row .nm a { font-size: 16px; font-weight: 500; }
@@ -52,23 +27,6 @@
   .al-row.bulk + .al-row { border-top-width: .5px; }
 }
 </style>
-{% endblock %}
-{% block content %}
-<div class="al">
-<div class="al-top">
-  <a data-up class="icon-btn tap" href="/me" aria-label="{{ t('뒤로') }}"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a>
-  <h1>{{ t("어종별 알림 설정") }}</h1>
-</div>
-
-<div class="al-tools">
-  <input type="search" id="q" class="al-search" placeholder="{{ t('어종 검색') }}" autocomplete="off">
-  <div class="al-filters">
-    <button type="button" class="fchip tap{{ ' on' if has_favorites }}" id="f-fav">★ {{ t("즐겨찾기만") }}</button>
-    <button type="button" class="fchip tap" id="f-on">{{ t("켜 둔 것만") }}</button>
-    <span class="cnt"><span id="n-shown">0</span>{{ t("종") }} <span class="alert-msg"></span></span>
-  </div>
-</div>
-
 <div class="al-list">
   <div class="al-row head"><span class="nm"></span>
     <span class="cols"><span>{{ t("트로피") }}</span><span>{{ t("레어") }}</span><span>{{ t("활성도") }}</span></span></div>
@@ -84,7 +42,6 @@
   </div>
   {% endfor %}
   <div id="none" hidden>{{ t("조건에 맞는 어종이 없어요.") }}</div>
-</div>
 </div>
 {{ alert_assets() }}
 <script>
@@ -110,12 +67,13 @@
         || (fOn.classList.contains('on') && !r.querySelector('.aw.on'));
     });
     const n = visible().length;
-    document.getElementById('n-shown').textContent = n;
+    const ns = document.getElementById('n-shown'); if (ns) ns.textContent = n;
     document.getElementById('none').hidden = n > 0;
     syncBulk();
   };
   q.addEventListener('input', apply);
-  [fFav, fOn].forEach((b) => b.addEventListener('click', () => { b.classList.toggle('on'); apply(); }));
+  fOn.addEventListener('click', () => { fOn.classList.toggle('on'); apply(); });
+  fFav.addEventListener('click', () => setTimeout(apply));   // '즐겨찾기만' 켜고 끄기는 바깥 페이지가 한다
   // 개별 스위치를 누르면(저장은 alert_assets 스크립트가 함) 일괄 스위치 상태만 다시 맞춘다
   rows.forEach((r) => r.addEventListener('click', (e) => { if (e.target.closest('.aw')) syncBulk(); }));
   apply();
@@ -123,7 +81,7 @@
   bulkTh.hidden = false;
   const bulkOk = bulkTh.querySelector('.a-ok');
   bulkOk.disabled = false;
-  const msg = document.querySelector('.al-filters .alert-msg');
+  const msg = document.querySelector('.alert-msg');
   // overwrite: '확인'은 보이는 어종 전부를 이 점수로 켠다(이미 켜진 어종의 기준점수도 바꿈). 스위치는 원래 점수를 둔다
   const bulkSave = async (i, on, overwrite) => {
     const kind = kinds[i], th = Number(bulkNum.value);
@@ -154,4 +112,3 @@
   bulkNum.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); bulkSave(2, true, true); } });
 })();
 </script>
-{% endblock %}

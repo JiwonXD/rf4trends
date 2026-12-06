@@ -958,6 +958,13 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: 390px 에뮬레이션에서 페이지 폭 390px 확인, 상세 맨 아래까지 스크롤해 안내가 버튼 위로 보이는 것 확인.
 - **파일**: rf4site/templates/dashboard.html, rf4site/templates/species.html
 
+`[변경]` **어종 화면에 알림 모드 추가(D-83)**
+
+- 어종 화면 위 '즐겨찾기 | 알림' 전환으로 같은 목록에서 어종별 알림(트로피·레어·활성도)을 바로 켜고 끔.
+- 따로 있던 어종별 알림 설정 화면은 없애고, 내 정보·어종 상세의 '어종별 알림 설정'은 어종 화면 알림 모드로 연결.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 390px 라이트·다크 캡처, 내 정보에서 눌러 알림 모드로 열리는 흐름 확인.
+- **파일**: rf4site/app.py, rf4site/templates/onboarding.html, rf4site/templates/_alert_list.html(새로, alerts.html 삭제), rf4site/templates/me.html, rf4site/templates/species.html, rf4site/templates/_alert_buttons.html, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경

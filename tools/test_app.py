@@ -486,7 +486,7 @@ def _cycle(start):
     n = _push.notify_cycle(_cn, start, _new, _new)   # 점수 변화 없음 → 트로피·레어만
     return n, [_json.loads(_decrypt(d)) for _, d, _ in _posted]
 c.post("/api/alerts/타이멘", json={"trophy": True, "rare": False, "threshold": 50})
-_al = c.get("/me/alerts").text
+_al = c.get("/onboarding?mode=alert").text
 check("어종별 알림 설정: 전 어종 + 즐겨찾기 표시", 'data-species="타이멘"' in _al and 'data-species="붕어"' in _al
       and _al.count('class="al-row abtns"') == _cn.execute("SELECT COUNT(*) FROM species_master").fetchone()[0]
       and 'data-name="타이멘 타이멘" data-fav="1"' in _al and 'data-name="붕어 붕어" data-fav="0"' in _al
@@ -508,7 +508,8 @@ check("일괄 기준점수 '확인': 켜진 어종도 이 점수로", _st("무�
 c.post("/api/alert-bulk", json={"kind": "threshold", "on": False, "species": ["무지개 송어"]})
 c.post("/api/alert-bulk", json={"kind": "trophy", "on": False, "species": ["무지개 송어"]})
 check("일괄 끄기", _st("무지개 송어") == (0, 0, None) and _st("타이멘")[0] == 1)
-check("마이페이지에 어종별 알림 설정 진입", 'href="/me/alerts"' in c.get("/me").text)
+check("마이페이지에 어종별 알림 설정 진입 → 어종 화면 알림 모드(D-83)", 'href="/onboarding?mode=alert"' in c.get("/me").text
+      and c.get("/me/alerts", follow_redirects=False).headers.get("location") == "/onboarding?mode=alert")
 check("비로그인 어종별 알림 설정은 로그인으로", _guest.get("/me/alerts", follow_redirects=False).headers.get("location") == "/login")
 check("트로피 설정 화면 반영", 'class="aw a-trophy on"' in c.get("/species/타이멘").text
       and 'class="aw a-trophy on"' in _al and 'class="aw a-trophy on"' not in c.get("/species/검은 잉어").text)
