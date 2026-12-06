@@ -15,12 +15,24 @@
 .scope button { border: 0; background: none; padding: 0; font: inherit; color: var(--faint); cursor: pointer; }
 .scope button.on { color: var(--text); }
 .lib .chips { margin-bottom: 8px; }
-.wbsel { position: relative; display: inline-flex; color: var(--muted); }
-.wbsel.on { color: var(--on-accent); }
-.wbsel::after { content: ''; position: absolute; right: 12px; top: 50%; width: 5px; height: 5px; border: solid currentColor; border-width: 0 1.6px 1.6px 0;
-                transform: translateY(-70%) rotate(45deg); pointer-events: none; }
-#wbf { -webkit-appearance: none; appearance: none; field-sizing: content; max-width: 15em; padding: 5px 28px 5px 12px; font: inherit; font-size: 13px; font-weight: 700;
-       outline: none; text-overflow: ellipsis; }
+/* 맵 필터(D-85 → D-88): 브라우저 기본 select 대신 앱 스타일 버튼 + 펼침 목록. 고른 상태도 채움 없이 글자색만 */
+.wbsel { position: relative; }
+.wbbtn { display: inline-flex; align-items: center; gap: 6px; max-width: 15em; padding: 5px 10px 5px 12px; border: 0; border-radius: 999px;
+         background: var(--surface-2); color: var(--muted); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.wbsel.on .wbbtn { color: var(--text); }
+.wbbtn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbbtn::after { content: ''; flex: none; width: 5px; height: 5px; margin: -3px 0 0 2px; border: solid var(--faint); border-width: 0 1.6px 1.6px 0; transform: rotate(45deg); transition: transform .15s; }
+.wbsel.open .wbbtn::after { margin-top: 3px; transform: rotate(-135deg); }
+.wbmenu { position: absolute; z-index: 20; top: calc(100% + 6px); right: 0; min-width: 190px; max-height: min(420px, 60vh); overflow-y: auto; padding: 6px;
+          background: var(--bg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 10px 30px rgba(0,0,0,.12);
+          opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity .12s, transform .12s; }
+.wbsel.open .wbmenu { opacity: 1; transform: none; pointer-events: auto; }
+.wbmenu button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; padding: 8px 10px; border: 0; border-radius: 9px;
+                 background: none; color: var(--text); font: inherit; font-size: 14px; text-align: left; white-space: nowrap; cursor: pointer; }
+.wbmenu button:hover { background: var(--surface); }
+.wbmenu button.on { font-weight: 700; }
+.wbmenu button.on::after { content: ''; flex: none; width: 9px; height: 5px; margin-top: -3px; border: solid var(--accent); border-width: 0 0 2px 2px; transform: rotate(-45deg); }
+.wbmenu hr { border: 0; border-top: 1px solid var(--line); margin: 4px 6px; }
 /* 어종 검색(D-77): 치는 대로 화면에서 거른다. PC는 제목 아래 늘 보이고, 모바일은 돋보기를 누르면 제목 줄이 검색 칸으로 바뀐다 */
 .lsearch { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
 .lsearch label { position: relative; flex: 1; }
@@ -200,7 +212,7 @@
       {% else %}
       <h2>{{ t("전체 어종") }}</h2>
       {% endif %}
-      <span class="right">{% if cards %}{# 맵(수역) 필터(D-85): 고르면 그 맵의 점수·미끼로 다시 보여준다. 맵이 18개 안팎이라 칩 대신 제목 줄의 선택 상자 #}{% set ns = namespace(w=[]) %}{% for c in cards %}{% for wb in (c.by_water or {}) %}{% if wb not in ns.w %}{% set ns.w = ns.w + [wb] %}{% endif %}{% endfor %}{% endfor %} <label class="wbsel"><select id="wbf" class="chip tap" aria-label="{{ t('맵으로 거르기') }}"> <option value="">{{ t("모든 맵") }}</option> {% for wb in ns.w | sort %}<option value="{{ wb }}">{{ tr_name('waterbodies', wb) }}</option>{% endfor %} </select></label><button type="button" class="qbtn tap" aria-label="{{ t('어종 검색') }}"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>{% endif %}<a class="tap" href="/onboarding?window={{ window }}">{{ t("어종 관리") }}</a></span>
+      <span class="right">{% if cards %}{# 맵(수역) 필터(D-85): 고르면 그 맵의 점수·미끼로 다시 보여준다. 맵이 18개 안팎이라 칩 대신 제목 줄의 선택 상자 #}{% set ns = namespace(w=[]) %}{% for c in cards %}{% for wb in (c.by_water or {}) %}{% if wb not in ns.w %}{% set ns.w = ns.w + [wb] %}{% endif %}{% endfor %}{% endfor %} <span class="wbsel"><button type="button" class="wbbtn tap" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ t('맵으로 거르기') }}"><span>{{ t("모든 맵") }}</span></button><span class="wbmenu" role="listbox"><button type="button" role="option" class="on" data-wb="">{{ t("모든 맵") }}</button><hr>{% for wb in ns.w | sort %}<button type="button" role="option" data-wb="{{ wb }}">{{ tr_name('waterbodies', wb) }}</button>{% endfor %}</span></span><button type="button" class="qbtn tap" aria-label="{{ t('어종 검색') }}"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>{% endif %}<a class="tap" href="/onboarding?window={{ window }}">{{ t("어종 관리") }}</a></span>
     </div>
     {% if not username %}
     <p class="notice"><a href="/login">{{ t("로그인") }}</a>{{ t("하면 선호 어종만 모아볼 수 있어요.") }}</p>
@@ -304,17 +316,27 @@
     apply();
   }));
   // 맵 필터(D-85): 고른 맵에서 활성인 어종만, 그 맵의 점수·상태·미끼·건수로 바꿔 점수순 정렬. '모든 맵'이면 원래대로
-  const wbf = document.getElementById('wbf');
+  const wbf = document.querySelector('.wbsel');
   if (wbf) {
+    const btn = wbf.querySelector('.wbbtn');
+    const toggle = open => { wbf.classList.toggle('open', open); btn.setAttribute('aria-expanded', open); };
+    btn.addEventListener('click', () => toggle(!wbf.classList.contains('open')));
+    document.addEventListener('click', e => { if (!wbf.contains(e.target)) toggle(false); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') toggle(false); });
     const list = document.getElementById('cards');
     const rows = [...list.querySelectorAll('.row')];
     const keep = rows.map(r => ({ html: r.innerHTML, cls: r.className, state: r.dataset.state }));
     const T = { st: {{ {'강한 활성': t('강한 활성'), '활성': t('활성'), '탐색': t('탐색')} | tojson }},
                 tro: {{ t("트로피") | tojson }}, gun: {{ t("건") | tojson }}, rare: {{ t("(레어") | tojson }}, nor: {{ t("· 일반") | tojson }} };
-    wbf.addEventListener('change', () => {
-      wb = wbf.value;
-      wbf.classList.toggle('on', !!wb); wbf.parentNode.classList.toggle('on', !!wb);
-      const name = wbf.selectedOptions[0].textContent;
+    wbf.querySelector('.wbmenu').addEventListener('click', e => {
+      const opt = e.target.closest('[data-wb]');
+      if (!opt) return;
+      toggle(false);
+      wb = opt.dataset.wb;
+      wbf.querySelectorAll('[data-wb]').forEach(o => o.classList.toggle('on', o === opt));
+      wbf.classList.toggle('on', !!wb);
+      const name = opt.textContent;
+      btn.firstChild.textContent = name;
       rows.forEach((r, i) => {
         r.innerHTML = keep[i].html; r.className = keep[i].cls; r.dataset.state = keep[i].state;
         const d = wb && r.dataset.wb ? JSON.parse(r.dataset.wb)[wb] : null;

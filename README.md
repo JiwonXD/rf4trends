@@ -996,6 +996,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1920 라이트·다크에서 즐겨찾기 32종으로 전후 캡처.
 - **파일**: rf4site/templates/dashboard.html
 
+`[개선]` **맵 선택 상자를 앱 스타일 드롭다운으로 교체(D-88)**
+
+- 맵을 골라도 상자가 파랗게 채워지지 않고 글자만 진해짐.
+- 펼친 목록은 둥근 카드에 '모든 맵'과 맵 목록, 고른 맵은 굵은 글씨와 체크로 표시.
+- 바깥을 누르거나 Esc로 닫힘.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1920 라이트·다크에서 펼침·선택·선택 후 펼침 캡처.
+- **파일**: rf4site/templates/dashboard.html
+
 ---
 
 ## 부록 — 운영 환경
