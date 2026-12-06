@@ -853,6 +853,18 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 390px 라이트·다크, PC 1440px 캡처로 확인.
 - **파일**: rf4site/app.py, rf4site/scoring.py, rf4site/templates/dashboard.html, tools/test_app.py
 
+### 12-06 · 로딩 개선
+
+`[변경]` **웹폰트 동적 서브셋으로 교체(D-72)**
+
+- 굵기마다 한글 전체 글꼴을 받던 것을, 화면에 나온 글자 조각만 받게 바꿈. 홈 첫 방문 폰트가 약 1.5MB에서 약 155KB로 줄어듦.
+
+`[변경]` **링크 미리 불러오기 추가(D-72)**
+
+- 링크를 누르는 순간 다음 화면 요청을 먼저 보내, 터널 왕복을 기다리는 시간을 줄임.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 390px 홈 캡처가 교체 전과 같은지, 탭을 누를 때 prefetch 응답이 실제 이동에 쓰이는지(서버 요청 1회) 확인.
+- **파일**: rf4site/templates/(base·login·_app_head)
+
 ### 12-06 · 6h/24h 선택 기억
 
 `[코드버그]` **6h/24h 선택이 유지되지 않던 문제 수정(D-73)**

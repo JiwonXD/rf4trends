@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/static/icon-192.png">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 {% include "_app_head.html" %}
 <style>
 .wrap { max-width: 1360px; margin: 0 auto; padding: 0 max(24px, env(safe-area-inset-right)) 0 max(24px, env(safe-area-inset-left)); }
@@ -94,6 +94,10 @@ main { min-width: 0; padding-bottom: 40px; }
 <script>
 // 앱 설치(PWA)와 푸시 수신용 서비스워커 등록(D-61)
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
+</script>
+{# 링크를 누르는 순간(pointerdown) 다음 화면 요청을 먼저 보낸다 — 터널 왕복 대기를 줄임(D-72) #}
+<script type="speculationrules">
+{"prefetch": [{"where": {"href_matches": "/*"}, "eagerness": "conservative"}]}
 </script>
 </body>
 </html>
