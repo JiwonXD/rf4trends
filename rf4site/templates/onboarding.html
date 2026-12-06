@@ -34,6 +34,12 @@
 .star { border: 0; background: none; font-size: 22px; width: 48px; height: 48px; cursor: pointer; color: var(--faint); }
 .star[data-on="1"] { color: var(--star); }
 #noresult { display: none; text-align: center; color: var(--faint); padding: 30px 0; }
+/* 즐겨찾기 | 알림 전환(D-83): 같은 어종 목록을 별 줄 / 알림 스위치 줄로 바꿔 본다 */
+.mode { display: flex; width: 100%; margin: 4px 0 12px; }
+.mode a { flex: 1; justify-content: center; min-height: 34px; cursor: pointer; }
+.tools .alert-msg { font-size: 13px; }
+#f-on { margin-left: 0; }
+#f-on[hidden] { display: none; }
 @media (max-width: 759px) {
   .search { margin: 0 0 6px; }
   .search svg { left: 10px; width: 18px; height: 18px; color: var(--faint); }
@@ -56,6 +62,10 @@
   <p class="lead">{{ t("노리는 어종을 등록하면 대시보드가 만들어집니다. 별표를 눌러 선택하세요.") }}</p>
 {% endif %}
 
+{% set am = alert_rows and mode == 'alert' %}{# 내 정보·어종 상세에서 들어오면 알림 모드로 #}
+{% if alert_rows %}
+<nav class="seg mode" role="tablist"><a class="tap{{ '' if am else ' on' }}" data-mode="fav">{{ t("즐겨찾기") }}</a><a class="tap{{ ' on' if am }}" data-mode="alert">{{ t("알림") }}</a></nav>
+{% endif %}
 <div class="search">
   <svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
   <input id="q" type="search" placeholder="{{ t('어종 검색') }}" aria-label="{{ t('어종 검색') }}">
@@ -63,8 +73,9 @@
 
 {% if username %}
 <div class="tools">
-  <p class="count">{{ t("선택한 어종") }} <b id="count">{{ favorites | length }}</b>{{ t("종") }}</p>
-  <button type="button" class="fchip tap" id="f-fav">★ {{ t("즐겨찾기만") }}</button>
+  <p class="count"{{ ' hidden' if am }}>{{ t("선택한 어종") }} <b id="count">{{ favorites | length }}</b>{{ t("종") }}</p>
+  {% if alert_rows %}<span class="alert-msg"></span><button type="button" class="fchip tap" id="f-on"{{ '' if am else ' hidden' }}>{{ t("켜 둔 것만") }}</button>{% endif %}
+  <button type="button" class="fchip tap{{ ' on' if am and favorites }}" id="f-fav">★ {{ t("즐겨찾기만") }}</button>
 </div>
 {% endif %}
 
@@ -77,7 +88,7 @@
 </div>
 {% endif %}
 
-<div id="list" class="grp">
+<div id="list" class="grp"{{ ' hidden' if am }}>
   {% for sp in species %}
   <div class="row sp" data-name="{{ sp }}" data-search="{{ sp }} {{ tr_name('species', sp) }}">
     <a class="sp-link tap" href="/species/{{ sp | urlencode }}?window={{ window }}">{% if fish_icon(sp) %}<img src="{{ fish_icon(sp) }}" alt="" loading="lazy">{% endif %}{{ tr_name('species', sp) }}</a>
@@ -87,6 +98,7 @@
   {% endfor %}
 </div>
 <p id="noresult">{{ t("해당 어종 없음") }}</p>
+{% if alert_rows %}{% set rows = alert_rows %}<div id="alerts"{{ '' if am else ' hidden' }}>{% include "_alert_list.html" %}</div>{% endif %}
 </div>
 
 <script>
@@ -108,11 +120,21 @@ const apply = () => {
   noresult.style.display = visible ? 'none' : 'block';
 };
 q.addEventListener('input', apply);
+// 즐겨찾기 | 알림 전환(D-83). 검색·즐겨찾기만은 두 모드가 같이 쓴다
+const list = document.getElementById('list'), alerts = document.getElementById('alerts');
+document.querySelectorAll('.mode a').forEach(m => m.addEventListener('click', () => {
+  const al = m.dataset.mode === 'alert';
+  document.querySelectorAll('.mode a').forEach(x => x.classList.toggle('on', x === m));
+  list.hidden = al; alerts.hidden = !al;
+  document.querySelector('.tools .count').hidden = al;
+  document.getElementById('f-on').hidden = !al;
+  if (al) noresult.style.display = 'none'; else apply();
+}));
 if (fFav) fFav.addEventListener('click', () => { fFav.classList.toggle('on'); apply(); });
 
 const countEl = document.getElementById('count');
 const goEl = document.getElementById('go');
-document.querySelectorAll('.star').forEach(btn => {
+document.querySelectorAll('button.star').forEach(btn => {
   btn.addEventListener('click', async () => {
     const on = btn.dataset.on === '1';
     const method = on ? 'DELETE' : 'POST';
@@ -121,6 +143,8 @@ document.querySelectorAll('.star').forEach(btn => {
     if (!res.ok) return;
     btn.dataset.on = on ? '0' : '1';
     btn.textContent = on ? '☆' : '★';
+    const ar = [...document.querySelectorAll('.al-row.abtns')].find(r => r.dataset.species === btn.dataset.name);   // 알림 모드 목록에도 반영
+    if (ar) { ar.dataset.fav = on ? '0' : '1'; const a = ar.querySelector('.nm a'); a.querySelector('.star')?.remove(); if (!on) a.insertAdjacentHTML('beforeend', '<span class="star">★</span>'); }
     const n = parseInt(countEl.textContent) + (on ? -1 : 1);
     countEl.textContent = n;
     goEl.style.opacity = n ? '' : '.4';

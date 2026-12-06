@@ -171,7 +171,7 @@
     {# 어종 알림(D-61, ON/OFF 스위치·즐겨찾기 무관은 D-63). PC는 오른쪽 열 맨 위, 모바일은 col이 풀려 상단 블록 바로 아래 #}
     {% from "_alert_buttons.html" import alert_buttons, alert_assets with context %}
     <section id="alert-panel" class="alert-card">
-      <div class="hd"><b>{{ t("알림") }}</b><span class="alert-msg"></span><a href="/me/alerts">{{ t("어종별 알림 설정") }} &#8250;</a></div>
+      <div class="hd"><b>{{ t("알림") }}</b><span class="alert-msg"></span><a href="/onboarding?mode=alert">{{ t("어종별 알림 설정") }} &#8250;</a></div>
       {{ alert_buttons(name, alert_trophy, alert_rare, alert_threshold) }}
     </section>
     {{ alert_assets() }}
