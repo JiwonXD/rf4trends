@@ -358,6 +358,15 @@ def refresh_scores(conn):
     return len(species_list)
 
 
+def refresh_species(conn, species):
+    """어종 1개만 다시 계산해 스토어에 반영(기준값 입력 직후, D-92). 다른 어종은 그대로 두고
+    refresh_scores처럼 새 dict를 만들어 통째로 바꿔 끼운다."""
+    global _store, stamp
+    _store = {window: {**_store.get(window, {}), species: score_species(conn, species, window)}
+              for window in WINDOWS}
+    stamp = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
+
+
 def cached_card(conn, species, window="today"):
     """스토어에서 어종 카드 조회. 스토어에 없으면(기동 직후 등 첫 refresh_scores
     전) score_species로 즉석 계산해 반환한다 — 단, 그 결과를 스토어에 쓰지는
