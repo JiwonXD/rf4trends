@@ -902,6 +902,16 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 홈에서 스토어를 비웠을 때와 채운 뒤를 캡처로 비교.
 - **파일**: rf4site/app.py, rf4site/templates/dashboard.html, rf4site/templates/ranks.html, rf4site/ui_translations.csv
 
+### 12-06 · 홈 어종 검색
+
+`[기능추가]` **홈 목록 어종 검색 추가(D-77)**
+
+- 홈 '내 어종 / 전체' 목록에서 어종 이름을 치는 대로 바로 걸러짐. 보고 있는 범위와 상태 칩 안에서 검색.
+- PC는 제목 아래에 검색 칸이 늘 보임.
+- 모바일은 제목 줄의 돋보기를 누르면 그 줄이 검색 칸과 '취소'로 바뀜(iOS식으로 펼쳐지고 접힘).
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 실데이터로 모바일 390px 라이트·다크 열기·입력·취소 움직임 녹화, PC·태블릿 폭 캡처.
+- **파일**: rf4site/templates/dashboard.html, rf4site/ui_translations.csv
+
 ---
 
 ## 부록 — 운영 환경

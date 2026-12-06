@@ -15,6 +15,17 @@
 .scope button { border: 0; background: none; padding: 0; font: inherit; color: var(--faint); cursor: pointer; }
 .scope button.on { color: var(--text); }
 .lib .chips { margin-bottom: 8px; }
+/* 어종 검색(D-77): 치는 대로 화면에서 거른다. PC는 제목 아래 늘 보이고, 모바일은 돋보기를 누르면 제목 줄이 검색 칸으로 바뀐다 */
+.lsearch { display: flex; align-items: center; gap: 12px; margin: 0 0 10px; }
+.lsearch label { position: relative; flex: 1; }
+.lsearch svg { position: absolute; left: 10px; top: 50%; width: 18px; height: 18px; transform: translateY(-50%); color: var(--faint); pointer-events: none; }
+#lq { width: 100%; height: 38px; padding: 0 12px 0 34px; font-size: 16px; border: 0; border-radius: 11px; outline: none;
+      background: var(--surface-2); color: var(--text); }
+#lq::placeholder { color: var(--faint); }
+#lq::-webkit-search-cancel-button { -webkit-appearance: none; width: 17px; height: 17px; border-radius: 50%; cursor: pointer;
+  background: var(--faint) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10'%3E%3Cpath d='M2.5 2.5l5 5M7.5 2.5l-5 5' stroke='%23fff' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center / 9px no-repeat; }
+.lib-head .right { display: flex; align-items: center; gap: 14px; }
+.qbtn, .qcancel { display: none; border: 0; background: none; padding: 0; font: inherit; cursor: pointer; }
 .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 28px; align-items: start; }
 .notice { font-size: 13px; color: var(--muted); margin: 4px 0 6px; }
 .notice a { color: var(--accent); font-weight: 700; }
@@ -52,6 +63,7 @@
   .lib a.row:hover { background: var(--surface-2); }
   .lib .lib-head { margin-top: 18px; }
   .lib .sq { width: 46px; height: 46px; font-size: 15px; }
+  #lq { background: var(--bg); }
   .trend { grid-area: trend; }
   .trend .sec-h { margin-top: 18px; }
   .panels { grid-area: panels; }
@@ -71,6 +83,22 @@
   .lib-head h2 { font-size: 22px; font-weight: 700; }
   .lib-head a { font-size: 15px; font-weight: 500; color: var(--accent); }
   .lib .chips { margin-bottom: 12px; }
+  .qbtn { display: inline-grid; place-items: center; width: 30px; height: 30px; color: var(--accent); }
+  .qbtn svg { width: 22px; height: 22px; }
+  /* 검색 칸은 제목 줄 위에 겹쳐 두고, 열면 iOS처럼 제목 줄이 위로 빠지며 칸이 돋보기 자리에서 왼쪽으로 펼쳐지고 '취소'가 오른쪽에서 들어온다. 닫을 땐 거꾸로 */
+  .lib { position: relative; }
+  .lsearch { position: absolute; left: 0; right: 0; top: var(--qtop, 25px); margin: 0; z-index: 2; visibility: hidden; pointer-events: none;
+             transition: visibility 0s .35s; }
+  .lsearch label { opacity: 0; clip-path: inset(0 0 0 calc(100% - 38px) round 11px);
+                   transition: clip-path .35s cubic-bezier(.2, .8, .2, 1), opacity .15s .2s; }
+  .qcancel { opacity: 0; transform: translateX(24px); transition: transform .35s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+  .lib-head { transition: opacity .2s .15s, transform .35s .1s cubic-bezier(.2, .8, .2, 1); }
+  .lib.qopen .lsearch { visibility: visible; pointer-events: auto; transition-delay: 0s; }
+  .lib.qopen .lsearch label { opacity: 1; clip-path: inset(0 0 0 0 round 11px); transition-delay: 0s, .05s; }
+  .lib.qopen .qcancel { opacity: 1; transform: none; }
+  .lib.qopen .lib-head { opacity: 0; transform: translateY(-10px); pointer-events: none; transition-duration: .1s, .35s; transition-delay: 0s, 0s; }
+  #lq { font-size: 17px; background: var(--fill); }
+  .qcancel { display: block; font-size: 17px; color: var(--accent); }
   .row .s2 { display: none; }   /* 모바일 줄은 제목 + 한 줄 요약만(iOS 목록처럼) */
 }
 </style>
@@ -108,7 +136,7 @@
       {% else %}
       <h2>{{ t("전체 어종") }}</h2>
       {% endif %}
-      <a class="tap" href="/onboarding?window={{ window }}">{{ t("어종 관리") }}</a>
+      <span class="right">{% if cards %}<button type="button" class="qbtn tap" aria-label="{{ t('어종 검색') }}"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>{% endif %}<a class="tap" href="/onboarding?window={{ window }}">{{ t("어종 관리") }}</a></span>
     </div>
     {% if not username %}
     <p class="notice"><a href="/login">{{ t("로그인") }}</a>{{ t("하면 선호 어종만 모아볼 수 있어요.") }}</p>
@@ -116,6 +144,7 @@
     {% if not cards %}
     <div class="empty">{{ t("활성도를 집계하는 중이에요. 잠시 후 새로고침해 주세요.") }}</div>
     {% else %}
+    <div class="lsearch"><label><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="lq" type="search" placeholder="{{ t('어종 검색') }}" aria-label="{{ t('어종 검색') }}" autocomplete="off"></label><button type="button" class="qcancel tap">{{ t("취소") }}</button></div>
     <div class="chips" role="group" aria-label="{{ t('상태로 거르기') }}">
       <button type="button" class="chip tap on" data-filter="">{{ t("전체") }}</button>
       {% for st in ['강한 활성', '활성', '탐색'] %}
@@ -147,7 +176,7 @@
       {% endif %}
     {% endfor %}
     </div>
-    <p id="nofilter" class="sub" style="display:none; padding:16px 0;">{{ t("이 상태인 어종이 없어요") }}</p>
+    <p id="nofilter" class="sub" style="display:none; padding:16px 0;" data-st="{{ t('이 상태인 어종이 없어요') }}" data-q="{{ t('조건에 맞는 어종이 없어요.') }}"></p>
     {% if not scores_ready %}<p id="allwait" class="sub" style="display:none; padding:16px 0;">{{ t("활성도를 집계하는 중이에요. 잠시 후 새로고침해 주세요.") }}</p>{% endif %}
     {% set mine = cards | selectattr('species', 'in', favorites) | list if username else cards %}{# 로그인이면 내 어종 기준(D-71) #}
     {% if mine and mine[0].state == '비활성' and window == '6h' %}
@@ -166,19 +195,22 @@
 // 상태 필터 칩과 내 어종/전체 전환(D-71): 화면에서만 거른다(점수·분류는 서버 값 그대로). 들어올 때마다 내 어종부터
 (() => {
   const scopes = [...document.querySelectorAll('[data-scope]')];
+  const q = document.getElementById('lq');
   let want = '', scope = scopes.length ? 'mine' : 'all';
   const ready = {{ scores_ready | tojson }};   // 스토어가 차기 전엔 '전체'에 내 어종만 있어, 그 사이엔 집계 중으로 보여준다
   const apply = () => {
     scopes.forEach(b => b.classList.toggle('on', b.dataset.scope === scope));
     let shown = 0;
+    const v = q ? q.value.trim().toLocaleLowerCase() : '';
     document.querySelectorAll('#cards .row').forEach(r => {
-      const show = (!want || r.dataset.state === want) && (scope === 'all' ? ready : r.dataset.mine === '1');
+      const show = (!want || r.dataset.state === want) && (scope === 'all' ? ready : r.dataset.mine === '1')
+        && (!v || (r.dataset.sp + ' ' + r.querySelector('.t').textContent).toLocaleLowerCase().includes(v));
       r.style.display = show ? '' : 'none';
       if (show) shown++;
     });
     const none = document.getElementById('nofilter');
     const wait = scope === 'all' && !ready;
-    if (none) none.style.display = shown || wait ? 'none' : 'block';
+    if (none) { none.style.display = shown || wait ? 'none' : 'block'; none.textContent = v ? none.dataset.q : none.dataset.st; }
     const allwait = document.getElementById('allwait');
     if (allwait) allwait.style.display = wait ? 'block' : 'none';
   };
@@ -187,6 +219,12 @@
     document.querySelectorAll('[data-filter]').forEach(c => c.classList.toggle('on', c === chip));
     apply();
   }));
+  if (q) {
+    q.addEventListener('input', apply);
+    const lib = q.closest('.lib');   // 모바일: 돋보기 → 제목 줄이 검색 칸으로, 취소 → 검색어를 비우고 제목 줄로
+    lib.querySelector('.qbtn').addEventListener('click', () => { lib.classList.add('qopen'); q.focus(); });
+    lib.querySelector('.qcancel').addEventListener('click', () => { q.blur(); lib.classList.remove('qopen'); q.value = ''; apply(); });
+  }
   scopes.forEach(b => b.addEventListener('click', () => {
     scope = b.dataset.scope;
     apply();
