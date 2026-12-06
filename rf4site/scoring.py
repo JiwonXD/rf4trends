@@ -302,10 +302,18 @@ def score_species(conn, species, window="today"):
         "family_consistency": rep["family_consistency"],
         "top_bait": rep["top_bait"],
         "top_waterbody": top_wb,
-        # 맵(수역)별 값 — 홈 목록 맵 필터(D-85)가 고른 맵의 점수로 다시 보여줄 때 쓴다
+        # 맵(수역)별 값 — 홈 목록 맵 필터(D-85)가 고른 맵의 점수로 다시 보여줄 때 쓴다.
+        # 그 맵의 어종은 상태와 상관없이 모두(D-93): 기록이 있는 맵 + 서식 수역 맵(기록 0건은 비활성)
         "by_water": {wb: {k: pw[k] for k in ("state", "score", "top_bait", "n_rare", "n_trophy", "n_normal")}
-                     for wb, pw in per_water.items() if pw["state"] != STATE_INACTIVE},
+                     for wb, pw in {**{wb: _EMPTY_WATER for wb in _habitat(conn, species)}, **per_water}.items()},
     }
+
+
+_EMPTY_WATER = {"state": STATE_INACTIVE, "score": 0.0, "top_bait": None, "n_rare": 0, "n_trophy": 0, "n_normal": 0}
+
+
+def _habitat(conn, species):
+    return [r[0] for r in conn.execute("SELECT waterbody FROM species_waterbodies WHERE species = ?", (species,))]
 
 
 def score_species_at(conn, species, window="today", waterbody=None):

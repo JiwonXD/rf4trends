@@ -1039,6 +1039,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(권한·잘못된 값·즉시 반영 테스트 추가). 모바일 390·PC 1440 라이트·다크 캡처, 흑해 송어에 4000/6000 입력 후 '–'가 점수로 바뀌는 것 확인.
 - **파일**: rf4site/app.py, rf4site/scoring.py, rf4site/templates/species.html, tools/test_app.py
 
+`[코드버그]` **맵 필터에서 비활성 어종이 사라지던 문제 수정(D-93)**
+
+- 맵을 고르면 그 맵의 어종이 상태와 상관없이 모두 나옴.
+- 활성 어종은 점수순으로 위에, 비활성 어종은 '모든 맵'일 때처럼 흐리게 아래에 표시.
+- 이번 기록이 없어도 서식 수역 맵에 등록된 어종은 비활성으로 포함.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(by_water 검사 3개 추가). PC 1920에서 라도가 호수·굽이치는 개울 선택 캡처.
+- **파일**: rf4site/scoring.py, rf4site/templates/dashboard.html, tools/test_scoring.py, tools/test_auth.py
+
 ---
 
 ## 부록 — 운영 환경

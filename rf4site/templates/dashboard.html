@@ -232,8 +232,8 @@
     {% for c in cards %}
       {% set cls = state_cls[c.state] %}
       {% set ic = fish_icon(c.species) %}{# 아이콘이 있으면 왼쪽은 아이콘, 점수는 오른쪽 끝으로(D-65) #}
-      {% if c.state != '비활성' %}
       {% set bw = {} %}{% for wb, w in (c.by_water or {}).items() %}{% set _ = bw.update({wb: [w.score, w.state, state_cls[w.state], tr_name('baits', w.top_bait) if w.top_bait else '', w.n_rare + w.n_trophy, w.n_rare, w.n_normal]}) %}{% endfor %}
+      {% if c.state != '비활성' %}
       <a class="row tap st-{{ cls }}" data-sp="{{ c.species }}" data-state="{{ c.state }}" data-wb='{{ bw | tojson }}' data-mine="{{ 1 if c.species in favorites else 0 }}" href="/species/{{ c.species | urlencode }}?window={{ window }}">
         <div class="sq num{{ ' pic' if ic }}">{% if ic %}<img src="{{ ic }}" alt="" loading="lazy">{% else %}{{ c.score }}{% endif %}</div>
         <div class="mid">
@@ -245,7 +245,7 @@
         {% if username %}<span class="fav" role="button" aria-label="{{ t('즐겨찾기') }}"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span>{% endif %}
       </a>
       {% else %}
-      <a class="row tap dim st-off" data-sp="{{ c.species }}" data-state="{{ c.state }}" data-mine="{{ 1 if c.species in favorites else 0 }}" href="/species/{{ c.species | urlencode }}?window={{ window }}">
+      <a class="row tap dim st-off" data-sp="{{ c.species }}" data-state="{{ c.state }}" data-wb='{{ bw | tojson }}' data-mine="{{ 1 if c.species in favorites else 0 }}" href="/species/{{ c.species | urlencode }}?window={{ window }}">
         <div class="sq{{ ' pic' if ic }}">{% if ic %}<img src="{{ ic }}" alt="" loading="lazy">{% else %}–{% endif %}</div>
         <div class="mid">
           <div class="t">{{ tr_name('species', c.species) }}</div>
@@ -327,7 +327,7 @@
     const list = document.getElementById('cards');
     const rows = [...list.querySelectorAll('.row')];
     const keep = rows.map(r => ({ html: r.innerHTML, cls: r.className, state: r.dataset.state }));
-    const T = { st: {{ {'강한 활성': t('강한 활성'), '활성': t('활성'), '탐색': t('탐색')} | tojson }},
+    const T = { st: {{ {'강한 활성': t('강한 활성'), '활성': t('활성'), '탐색': t('탐색'), '비활성': t('비활성')} | tojson }},
                 tro: {{ t("트로피") | tojson }}, gun: {{ t("건") | tojson }}, rare: {{ t("(레어") | tojson }}, nor: {{ t("· 일반") | tojson }} };
     wbf.querySelector('.wbmenu').addEventListener('click', e => {
       const opt = e.target.closest('[data-wb]');
@@ -345,17 +345,21 @@
         if (!d) return;
         const [score, state, cls, bait, tro, rare, nor] = d;
         r.dataset.state = state;
+        r.dataset.sc = score;
+        r.dataset.off = state === '비활성' ? '1' : '0';
+        if (r.classList.contains('dim')) return;   // 대표값부터 비활성인 줄은 그대로(비활성 모양)
         r.className = r.className.replace(/st-\w+/, 'st-' + cls);
+        r.classList.toggle('dim', state === '비활성');   // 그 맵에선 비활성 — '모든 맵'의 비활성 줄처럼 흐리게, 점수 없이
         const sc = r.querySelector('.rsc') || r.querySelector('.sq.num');
-        if (sc) sc.textContent = score;
+        if (sc) sc.textContent = state === '비활성' ? (sc.classList.contains('rsc') ? '' : '–') : score;
         r.querySelector('.badge').textContent = T.st[state];
         r.querySelector('.wb').textContent = name;
         const bt = r.querySelector('.bt');
-        if (bt) bt.lastChild.textContent = bait;
+        if (bt) { bt.lastChild.textContent = bait; bt.hidden = !bait; }
         r.querySelector('.s2').textContent = `${T.tro} ${tro}${T.gun}${rare ? ` ${T.rare} ${rare})` : ''} ${T.nor} ${nor}${T.gun}`;
-        r.dataset.sc = score;
       });
-      const order = wb ? [...rows].sort((a, b) => (b.dataset.inwb - a.dataset.inwb) || (b.dataset.sc - a.dataset.sc)) : rows;
+      // 그 맵의 어종 전부: 활성 먼저 점수순, 비활성은 아래로(점수순)
+      const order = wb ? [...rows].sort((a, b) => (b.dataset.inwb - a.dataset.inwb) || (a.dataset.off - b.dataset.off) || (b.dataset.sc - a.dataset.sc)) : rows;
       order.forEach(r => list.appendChild(r));
       apply();
     });
