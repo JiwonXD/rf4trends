@@ -981,6 +981,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1920 라이트·다크에서 모든 맵·엠버 호수·가장 긴 맵 이름 캡처, 390px에서 선택 상자 숨김 확인.
 - **파일**: rf4site/scoring.py, rf4site/templates/dashboard.html, rf4site/ui_translations.csv
 
+`[개선]` **2미끼 구분을 쉼표로 표시(D-86)**
+
+- 미끼 두 개 조합이 `보일리 20; 옥수수` 대신 `보일리 20, 옥수수`로 보임.
+- 홈 목록·어종 상세 미끼 순위·기록 목록, 모든 언어에 같이 적용.
+- 저장된 원문과 모델 피처는 그대로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 390px 어종 상세 미끼 순위 전후 캡처.
+- **파일**: rf4site/i18n.py, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경
