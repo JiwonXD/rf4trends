@@ -884,6 +884,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 390px 라이트·다크에서 터치 스와이프로 추가·제거·덜 밀기·탭 이동 확인.
 - **파일**: rf4site/templates/dashboard.html, tools/test_app.py
 
+`[변경]` **밀어서 즐겨찾기를 별 버튼 토글로 변경(D-75)**
+
+- 밀었다 놓으면 바로 바뀌던 것을, 밀면 별 버튼이 열리고 눌러서 바꾸는 방식으로 변경.
+- 별이 지금 상태를 보여줌. 즐겨찾기면 노란 채운 별, 아니면 회색 빈 별.
+- 실사용해 보니 전체에서 밀 때 추가인지 제거인지 헷갈려서 바꿈.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 390px 라이트·다크에서 열기·별 누르기·다른 곳 눌러 닫기·내 어종에서 빼기·탭 이동 확인.
+- **파일**: rf4site/templates/dashboard.html
+
 ---
 
 ## 부록 — 운영 환경
