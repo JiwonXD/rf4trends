@@ -89,7 +89,15 @@ def _collect_loop(stop_event):
                 unknown = [r[0] for r in conn.execute(
                     "SELECT DISTINCT species FROM catches WHERE species NOT IN (SELECT species FROM species_master)")]
                 if unknown:
-                    print(f"[경고] 마스터 미등록 어종 수집됨(맵 업데이트?): {', '.join(unknown)} — species_master에 수동 INSERT 필요")
+                    # 게임 패치로 생긴 새 어종은 기준값 없이 바로 등록한다 — 기록은 보이고, 활성도는 기준값을 넣어야 계산된다.
+                    conn.executemany("INSERT OR IGNORE INTO species_master (species) VALUES (?)",
+                                     [(sp,) for sp in unknown])
+                    conn.execute(
+                        "INSERT OR IGNORE INTO species_waterbodies (species, waterbody) "
+                        f"SELECT DISTINCT species, waterbody FROM catches WHERE species IN ({','.join('?' * len(unknown))})",
+                        unknown)
+                    conn.commit()
+                    print(f"[경고] 새 어종 자동 등록: {', '.join(unknown)} — species_master에 트로피·레어 기준 입력 필요")
             except Exception as e:
                 print(f"[수집 실패] {e}")
 

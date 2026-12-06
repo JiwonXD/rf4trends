@@ -144,6 +144,8 @@
       <h1>{{ tr_name('species', name) }}</h1>
       {% if d.trophy_str %}
       <p class="meta">{{ t("트로피") }} {{ d.trophy_str }}{% if d.rare_str %} {{ t("· 레어") }} {{ d.rare_str }}{% endif %}</p>
+      {% else %}
+      <p class="meta">{{ t("트로피") }} - {{ t("· 레어") }} -</p>
       {% endif %}
       <div class="scoreline">
         <b class="num">{{ d.card.score if d.card.state != '비활성' else '–' }}</b>
