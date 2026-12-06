@@ -596,6 +596,22 @@ _w.get("/ranks?window=today")
 check("시간창 기억: 24h로 되돌리면 24h", 'href="?window=today" class="tap on"' in _w.get("/").text)
 check("시간창 기억: 이상한 값은 무시", c.get("/?window=bad").cookies.get("rf4_window") is None)
 
+# 트로피·레어 기준 입력(D-92) — admin만 보이고 저장할 수 있음, 저장하면 그 어종 점수가 바로 바뀜
+check("기준 입력: 일반 회원 화면엔 없음", 'id="th-form"' not in c.get("/species/붕어").text)
+check("기준 입력: 일반 회원 저장 403", c.post("/api/thresholds/붕어", json={"trophy_g": 1, "rare_g": None}).status_code == 403)
+_adm = TestClient(app, base_url="https://testserver")
+_adm.post("/signup", data={"username": "admin", "password": "secret123", "nickname": "admin0"})
+check("기준 입력: admin 화면엔 있음", 'id="th-form"' in _adm.get("/species/붕어").text)
+check("기준 입력: 잘못된 값 400", _adm.post("/api/thresholds/붕어", json={"trophy_g": -5, "rare_g": None}).status_code == 400)
+check("기준 입력: 없는 어종 404", _adm.post("/api/thresholds/없는어종", json={"trophy_g": 1, "rare_g": None}).status_code == 404)
+import scoring as _sc
+_before = _sc.stamp
+check("기준 입력: admin 저장 200", _adm.post("/api/thresholds/붕어", json={"trophy_g": 1500, "rare_g": 2500}).status_code == 200)
+_db = sqlite3.connect(os.environ["RF4_DB"])
+check("기준 입력: DB 반영", _db.execute("SELECT trophy_g, rare_trophy_g FROM species_master WHERE species='붕어'").fetchone() == (1500, 2500))
+_db.close()
+check("기준 입력: 스토어 즉시 반영", _sc._store["today"]["붕어"]["n_trophy"] == 2 and _sc.stamp != _before)
+
 print("="*40)
 print("실패", len(fails), "건" if fails else "— 전체 통과")
 sys.exit(1 if fails else 0)

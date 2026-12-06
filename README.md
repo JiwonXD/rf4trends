@@ -1031,6 +1031,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(기준 빈 어종 테스트 추가). 수집 루프를 한 번 돌려 흑해 송어가 마스터·서식 수역에 등록되는 것과 390·1440 상세 화면 확인.
 - **파일**: rf4site/app.py, rf4site/scoring.py, rf4site/templates/species.html, rf4site/translations/species.csv, tools/test_scoring.py
 
+`[기능추가]` **관리자 트로피·레어 기준 입력(D-92)**
+
+- admin으로 로그인하면 어종 상세에 트로피·레어 기준(g) 입력칸과 확인 버튼이 보임.
+- 저장하면 그 어종 점수가 바로 다시 계산됨.
+- 다른 회원과 비로그인 화면은 그대로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(권한·잘못된 값·즉시 반영 테스트 추가). 모바일 390·PC 1440 라이트·다크 캡처, 흑해 송어에 4000/6000 입력 후 '–'가 점수로 바뀌는 것 확인.
+- **파일**: rf4site/app.py, rf4site/scoring.py, rf4site/templates/species.html, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경

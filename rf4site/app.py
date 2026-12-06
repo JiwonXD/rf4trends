@@ -413,6 +413,7 @@ def species_page(request: Request, name: str, window: str | None = None):
             # 라벨 버튼 노출 여부. 현재는 모든 로그인 유저 허용(비로그인은 숨김).
             # admin 전용으로 좁히려면 아래에서 'or not auth.is_admin(username)'만 지우면 됨.
             "can_label": bool(user) and (auth.is_admin(username) or not auth.is_admin(username)),
+            "is_admin": bool(user) and auth.is_admin(username),   # 트로피·레어 기준 입력(D-92)
         })
     finally:
         conn.close()
@@ -504,6 +505,28 @@ def set_alert(request: Request, name: str, setting: dict = Body(...)):
                threshold = excluded.threshold""",
             (user[0], name, 1 if setting.get("rare") else 0, 1 if setting.get("trophy") else 0, threshold))
         conn.commit()
+        return JSONResponse({"ok": True})
+    finally:
+        conn.close()
+
+
+@app.post("/api/thresholds/{name}")
+def set_thresholds(request: Request, name: str, th: dict = Body(...)):
+    """어종 트로피·레어 기준 입력(D-92, admin 전용). th: {trophy_g, rare_g} — 양의 정수(그램) 또는 null(비움).
+    저장 후 그 어종 점수만 바로 다시 계산한다."""
+    conn = db()
+    try:
+        user = require_login(conn, request)
+        if not (user and auth.is_admin(user[1])):
+            return JSONResponse({"ok": False}, status_code=403)
+        vals = [th.get("trophy_g"), th.get("rare_g")]
+        if not all(v is None or (isinstance(v, int) and v > 0) for v in vals):
+            return JSONResponse({"ok": False}, status_code=400)
+        cur = conn.execute("UPDATE species_master SET trophy_g = ?, rare_trophy_g = ? WHERE species = ?", (*vals, name))
+        if not cur.rowcount:
+            return JSONResponse({"ok": False}, status_code=404)
+        conn.commit()
+        scoring.refresh_species(conn, name)
         return JSONResponse({"ok": True})
     finally:
         conn.close()
