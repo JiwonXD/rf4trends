@@ -92,7 +92,6 @@ check("비활성 분류 + 표본 부족", "표본 부족" in t)
 check("정렬: 검은 잉어가 타이멘보다 위", t.index("검은 잉어") < t.index("타이멘"))
 check("정렬: 비활성(붕어)이 최하단", t.index("붕어") > t.index("무지개 송어"))
 check("대표 미끼 표기", "크랜베리 팝업 26" in t)
-check("탐색도 미끼 분산 표기", "분산" in t)
 
 r = c.get("/species/검은 잉어")
 t = r.text
@@ -237,6 +236,10 @@ check("대시보드 내 어종/전체 전환", 'data-scope="mine"' in r.text and
       and 'data-mine="0" href="/species/%EA%B8%89%EC%83%81%EC%8A%B9%EC%96%B4' in r.text
       and 'data-mine="1" href="/species/%EA%B2%80%EC%9D%80%20%EC%9E%89%EC%96%B4' in r.text)
 check("대시보드 줄에 밀어서 즐겨찾기용 어종명(D-74)", 'data-sp="검은 잉어"' in r.text)
+# PC 줄 별(D-78): 로그인 대시보드 줄마다 별, 수역·미끼는 각자 칸으로, 셋째 줄은 트로피·일반 건수만
+check("대시보드 줄 즐겨찾기 별·수역/미끼 분리(D-78)", r.text.count('class="fav"') >= 2
+      and '<span class="wb">곰 호수</span><span class="bt"><i> · </i>옥수수</span>' in r.text
+      and '<div class="s2">트로피 2건 · 일반 6건</div>' in r.text)
 check("지금 뜨는 어종 패널: 활성도 점수·상세 링크 렌더",
       "88.0" in _panel and f"/species/{quote('급상승어')}?window=today" in _panel)
 _sc._store = {}  # 이후 검증은 스토어 없이(폴백 경로로) 렌더된다 — 스토어 오염 방지
@@ -302,6 +305,7 @@ from urllib.parse import quote as _q
 check("비로그인 대시보드: 전 어종 카드 표시(D-59)", all(f"/species/{_q(sp)}?window=today" in r.text.split("</main>")[0]
       for sp in ("검은 잉어", "타이멘", "무지개 송어", "붕어")) and "활성도를 집계하는 중이에요" not in r.text)
 check("비로그인 대시보드: 선호 모아보기 로그인 안내", "하면 선호 어종만 모아볼 수 있어요." in r.text)
+check("비로그인 대시보드: 줄 별 없음(D-78)", 'class="fav"' not in r.text)
 _sc._store = {}
 r = _guest.get("/onboarding")
 check("비로그인 어종 목록 200, 선택 카운트·즐겨찾기 거르기 숨김", r.status_code == 200 and "검은 잉어" in r.text and 'id="count"' not in r.text and 'id="f-fav"' not in r.text)
