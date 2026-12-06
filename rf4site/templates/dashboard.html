@@ -18,24 +18,27 @@
 .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 28px; align-items: start; }
 .notice { font-size: 13px; color: var(--muted); margin: 4px 0 6px; }
 .notice a { color: var(--accent); font-weight: 700; }
-/* 밀어서 즐겨찾기(D-74): 줄이 왼쪽으로 밀리며 아래층의 별이 드러나고, 놓으면 토글된다. 밀리는 줄은 오른쪽 끝이 말리고 그림자를 드리운다 */
+/* 밀어서 즐겨찾기(D-74 → D-75): 줄을 왼쪽으로 밀면 아래층의 별 버튼이 열리고, 누르면 토글.
+   별은 지금 상태를 보여준다(즐겨찾기면 노란 채운 별, 아니면 회색 빈 별 — 어종 상세의 별과 같은 규칙).
+   밀리는 줄은 오른쪽 끝이 말리고 그림자를 드리운다 */
 #cards { position: relative; }
 #cards .row { position: relative; touch-action: pan-y; }
 #cards .row.lift { z-index: 1; background: var(--surface); box-shadow: 8px 0 16px -8px rgba(0, 0, 0, .28); }
 #cards .row.sw { transition: transform .3s cubic-bezier(.2, .8, .2, 1), border-radius .3s cubic-bezier(.2, .8, .2, 1); }
-/* 48px 밀리면 말린 끝(16px)이 64px 별 칸 위에 걸친다. 별은 오른쪽 64px 칸의 가운데(더 밀어 칸이 넓어져도 그대로) */
+/* 56px 열린다(말린 끝 16px + 그 절반 8px이 별 칸에 겹침). 별은 줄 끝 ~ 오른쪽 가장자리 56px의 가운데(더 밀어 칸이 넓어져도 그대로) */
 .swipe-fav { position: absolute; right: 0; width: 64px; display: grid; place-items: center end;
-             background: var(--surface); color: var(--star); }   /* 칸은 줄 바탕과 같은 색, 별만 노랗게 */
-.swipe-fav b { width: 64px; display: grid; place-items: center; transform: scale(calc(.4 + .6 * var(--p, 0))); opacity: var(--p, 0); }
+             background: var(--surface); color: var(--faint); }
+.swipe-fav b { width: 56px; display: grid; place-items: center; transform: scale(calc(.4 + .6 * var(--p, 0))); opacity: var(--p, 0);
+               transition: transform .15s cubic-bezier(.3, 1.6, .5, 1); }
 .swipe-fav svg.i { width: 26px; height: 26px; }
+.swipe-fav[data-on="1"] { color: var(--star); }
 .swipe-fav[data-on="1"] svg.i { fill: currentColor; }
+.swipe-fav.pop b { transform: scale(1.25); }   /* 누르면 별이 톡 튄다 */
 .swipe-fav[hidden] { display: none; }
 .swipe-fav.sep { border-top: .5px solid var(--line); }   /* 줄이 밀려도 위쪽 구분선은 제자리에 */
 /* 어두운 바탕에선 검은 그림자가 안 보여서, 밀리는 줄 끝에 옅은 흰 빛을 둔다 */
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #cards .row.lift { box-shadow: 6px 0 14px -6px rgba(255, 255, 255, .22); } }
 :root[data-theme="dark"] #cards .row.lift { box-shadow: 6px 0 14px -6px rgba(255, 255, 255, .22); }
-.swipe-fav b { transition: transform .15s cubic-bezier(.3, 1.6, .5, 1); }
-.swipe-fav.armed b { transform: scale(1.2); }   /* 토글 거리를 넘는 순간 별이 톡 튄다 */
 /* 흐린 줄(비활성)은 줄 대신 내용만 흐리게 — 줄 바탕이 비치지 않게 */
 #cards .row.dim { opacity: 1; }
 #cards .row.dim > *, #cards .row.dim::before { opacity: .55; }
@@ -185,24 +188,23 @@
   }));
   apply();
 
-  // 밀어서 즐겨찾기(D-74): 터치로 줄을 오른쪽→왼쪽으로 W 넘게 밀었다 놓으면 그 자체로 즐겨찾기 토글. 로그인 사용자만
+  // 밀어서 즐겨찾기(D-75): 터치로 줄을 오른쪽→왼쪽으로 밀면 별 버튼이 열리고, 별을 누르면 즐겨찾기 토글. 로그인 사용자만
   const list = document.getElementById('cards');
   if (!list || !scopes.length) return;
-  const W = 48;   // 토글되는 거리 — 이만큼 밀리면 말린 끝(16px)이 64px 별 칸 위에 걸친다
+  const W = 56;   // 열린 줄이 밀려나는 거리 — 말린 끝(16px)이 별 칸 위에 걸친다
   const STAR = '<svg class="i" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>';
-  let row = null, layer = null, x0 = 0, y0 = 0, drag = false, swallow = false;
+  let row = null, open = null, layer = null, x0 = 0, y0 = 0, base = 0, drag = false, swallow = false;
   const lay = r => {   // 별 층은 하나만 두고, 밀리는 줄 뒤로 옮겨 쓴다
     if (!layer) {
-      list.insertAdjacentHTML('beforeend', `<span class="swipe-fav" aria-hidden="true"><b>${STAR}</b></span>`);
+      list.insertAdjacentHTML('beforeend', `<span class="swipe-fav" role="button" aria-label={{ t("즐겨찾기") | tojson }}><b>${STAR}</b></span>`);
       layer = list.lastElementChild;
     }
     layer.hidden = false;
-    layer.classList.remove('armed');
     layer.style.top = r.offsetTop + 'px';
+    layer.style.height = r.offsetHeight + 'px';
     let prev = r.previousElementSibling;
     while (prev && prev.style.display === 'none') prev = prev.previousElementSibling;
     layer.classList.toggle('sep', !!prev);
-    layer.style.height = r.offsetHeight + 'px';
     layer.dataset.on = r.dataset.mine;
     layer.row = r;
   };
@@ -215,34 +217,20 @@
     if (layer && layer.row === r) {
       layer.style.setProperty('--p', Math.min(1, -x / W));
       layer.style.width = Math.max(64, 16 - x) + 'px';   // 더 밀어도 별 칸이 말린 끝 아래를 채운다
-      if (!anim) {
-        const armed = x <= -W;
-        if (armed !== layer.classList.contains('armed') && navigator.vibrate) navigator.vibrate(8);   // 넘고 돌아올 때 짧은 진동(안드로이드)
-        layer.classList.toggle('armed', armed);
-        layer.dataset.on = armed === (r.dataset.mine === '1') ? '0' : '1';   // 넘으면 별이 바뀔 모양을 미리 보여준다
-      }
     }
-    if (!x) setTimeout(() => {   // 다 돌아오면 줄 바탕을 거두고 별 층도 숨긴다
+    if (!x) setTimeout(() => {   // 다 닫히면 줄 바탕을 거두고 별 층도 숨긴다
       if (r.style.transform) return;
       r.classList.remove('lift');
       if (layer && layer.row === r) layer.hidden = true;
     }, anim ? 300 : 0);
   };
-  const toggle = async r => {
-    const on = r.dataset.mine === '1';
-    const res = await fetch('/api/favorites/' + encodeURIComponent(r.dataset.sp), { method: on ? 'DELETE' : 'POST' });
-    if (!res.ok) { move(r, 0, true); return; }
-    r.dataset.mine = on ? '0' : '1';
-    if (on && scope === 'mine') {   // 내 어종에서 빼면 줄이 왼쪽으로 빠져나간 뒤 사라진다
-      r.classList.add('sw');
-      r.style.transform = 'translateX(-110%)';
-      setTimeout(() => { r.classList.remove('sw', 'lift'); r.style.transform = r.style.borderRadius = ''; layer.hidden = true; apply(); }, 300);
-    } else move(r, 0, true);
-  };
-  list.addEventListener('pointerdown', e => {
+  const close = () => { if (open) move(open, 0, true); open = null; };
+  document.addEventListener('pointerdown', e => {
     swallow = false;
-    row = e.pointerType === 'mouse' ? null : e.target.closest('.row');
-    x0 = e.clientX; y0 = e.clientY; drag = false;
+    if (e.pointerType === 'mouse') return;
+    const r = e.target.closest('.swipe-fav') ? open : e.target.closest('#cards .row');
+    if (open && r !== open) { swallow = true; close(); }   // 열린 줄이 있으면 다른 곳을 누른 건 닫기만
+    row = r; x0 = e.clientX; y0 = e.clientY; base = r && r === open ? -W : 0; drag = false;
   });
   list.addEventListener('pointermove', e => {
     if (!row) return;
@@ -252,22 +240,45 @@
       if (Math.abs(dx) < Math.abs(e.clientY - y0)) { row = null; return; }
       drag = true; lay(row);
     }
-    let x = Math.min(0, dx);
-    if (x < -W) x = -W + (x + W) / 3;   // 토글 거리를 넘으면 저항
+    let x = Math.min(0, base + dx);
+    if (x < -W) x = -W + (x + W) / 3;   // 버튼 폭을 넘으면 저항
     move(row, x, false);
   });
   const end = e => {
     if (!row) return;
     if (drag) {
       swallow = true;
-      if (e.type === 'pointerup' && e.clientX - x0 <= -W) toggle(row);
-      else move(row, 0, true);
+      const x = base + e.clientX - x0;
+      if (e.type === 'pointerup' && x < -W / 2) { move(row, -W, true); open = row; }
+      else { move(row, 0, true); if (open === row) open = null; }
     }
     row = null;
   };
   list.addEventListener('pointerup', end);
   list.addEventListener('pointercancel', end);
-  list.addEventListener('click', e => { if (swallow) e.preventDefault(); });   // 민 직후의 클릭은 상세로 가지 않게
+  list.addEventListener('click', async e => {
+    if (e.target.closest('.swipe-fav')) {
+      const t = layer.row;
+      const on = t.dataset.mine === '1';
+      const res = await fetch('/api/favorites/' + encodeURIComponent(t.dataset.sp), { method: on ? 'DELETE' : 'POST' });
+      if (!res.ok) return;
+      t.dataset.mine = layer.dataset.on = on ? '0' : '1';
+      layer.classList.add('pop');
+      setTimeout(() => layer.classList.remove('pop'), 150);
+      if (on && scope === 'mine') {   // 내 어종에서 빼면 바뀐 별을 잠깐 보여준 뒤 줄이 왼쪽으로 빠져나가며 사라진다
+        open = null;
+        setTimeout(() => {
+          t.classList.add('sw');
+          t.style.transform = 'translateX(-110%)';
+          setTimeout(() => { t.classList.remove('sw', 'lift'); t.style.transform = t.style.borderRadius = ''; layer.hidden = true; apply(); }, 300);
+        }, 350);
+      }
+      return;   // 전체에서는 열린 채로 두어 바뀐 상태를 보여준다(다른 곳을 누르면 닫힘)
+    }
+    const r = e.target.closest('.row');
+    if (swallow) e.preventDefault();
+    else if (open === r) { e.preventDefault(); close(); }
+  });
 })();
 </script>
 {% endblock %}
