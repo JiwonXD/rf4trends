@@ -240,6 +240,9 @@ check("대시보드 줄에 밀어서 즐겨찾기용 어종명(D-74)", 'data-sp=
 check("대시보드 줄 즐겨찾기 별·수역/미끼 분리(D-78)", r.text.count('class="fav"') >= 2
       and '<span class="wb">곰 호수</span><span class="bt"><i> · </i>옥수수</span>' in r.text
       and '<div class="s2">트로피 2건 · 일반 6건</div>' in r.text)
+# PC 3열(D-79): 가운데 열 내 어종 목록도 같은 줄을 그린다(즐겨찾기만 보이는 건 화면에서)
+check("대시보드 가운데 내 어종 목록(D-79)", 'id="mcards"' in r.text
+      and r.text.split('id="mcards"')[1].count('data-sp="검은 잉어"') == 1)
 check("지금 뜨는 어종 패널: 활성도 점수·상세 링크 렌더",
       "88.0" in _panel and f"/species/{quote('급상승어')}?window=today" in _panel)
 _sc._store = {}  # 이후 검증은 스토어 없이(폴백 경로로) 렌더된다 — 스토어 오염 방지

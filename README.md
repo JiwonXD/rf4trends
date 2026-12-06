@@ -923,6 +923,18 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 실데이터로 PC 라이트·다크 내 어종/전체 캡처, 별 켜기·끄기와 내 어종에서 줄 빠짐 확인.
 - **파일**: rf4site/templates/dashboard.html, tools/test_app.py
 
+### 12-06 · PC 홈 3열
+
+`[변경]` **PC 홈 3열 배치(D-79)**
+
+- 내 어종/전체를 한 카드에서 전환하지 않고, 왼쪽에 전체 목록, 가운데에 내 어종 목록을 나란히 둠.
+- 오른쪽 사이드바에 지금 뜨는 어종, 리더보드, 최다 제보, 즐겨찾기 TOP을 위아래로 쌓음.
+- 두 목록이 넓어짐(1920에서 전체 약 422px, 내 어종 약 522px).
+- 별을 누르면 두 목록에 함께 반영됨.
+- 모바일은 그대로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 실데이터로 1920·2560 라이트·다크 캡처.
+- **파일**: rf4site/templates/dashboard.html, rf4site/ui_translations.csv, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경
