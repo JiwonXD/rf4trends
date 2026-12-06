@@ -299,6 +299,9 @@ def score_species(conn, species, window="today"):
         "family_consistency": rep["family_consistency"],
         "top_bait": rep["top_bait"],
         "top_waterbody": top_wb,
+        # 맵(수역)별 값 — 홈 목록 맵 필터(D-85)가 고른 맵의 점수로 다시 보여줄 때 쓴다
+        "by_water": {wb: {k: pw[k] for k in ("state", "score", "top_bait", "n_rare", "n_trophy", "n_normal")}
+                     for wb, pw in per_water.items() if pw["state"] != STATE_INACTIVE},
     }
 
 
