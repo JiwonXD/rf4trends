@@ -973,6 +973,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 390px 안드로이드(설치 신호 흉내)·아이폰 UA 라이트·다크 캡처.
 - **파일**: rf4site/templates/me.html, rf4site/ui_translations.csv
 
+`[신규]` **PC 홈 전체 목록에 맵 필터 추가(D-85)**
+
+- '전체' 제목 옆 '모든 맵 ▾'에서 맵을 고르면 그 맵에서 잡히는 어종만, 그 맵의 점수·미끼·건수로 다시 정렬해 보여줌.
+- 상태 칩(강한 활성/활성/탐색)도 고른 맵의 상태로 거름.
+- 내 어종 목록과 모바일 화면에는 넣지 않음.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1920 라이트·다크에서 모든 맵·엠버 호수·가장 긴 맵 이름 캡처, 390px에서 선택 상자 숨김 확인.
+- **파일**: rf4site/scoring.py, rf4site/templates/dashboard.html, rf4site/ui_translations.csv
+
 ---
 
 ## 부록 — 운영 환경
