@@ -236,6 +236,7 @@ check("지금 뜨는 어종 패널 렌더", "지금 뜨는 어종" in r.text and
 check("대시보드 내 어종/전체 전환", 'data-scope="mine"' in r.text and 'data-scope="all"' in r.text
       and 'data-mine="0" href="/species/%EA%B8%89%EC%83%81%EC%8A%B9%EC%96%B4' in r.text
       and 'data-mine="1" href="/species/%EA%B2%80%EC%9D%80%20%EC%9E%89%EC%96%B4' in r.text)
+check("대시보드 줄에 밀어서 즐겨찾기용 어종명(D-74)", 'data-sp="검은 잉어"' in r.text)
 check("지금 뜨는 어종 패널: 활성도 점수·상세 링크 렌더",
       "88.0" in _panel and f"/species/{quote('급상승어')}?window=today" in _panel)
 _sc._store = {}  # 이후 검증은 스토어 없이(폴백 경로로) 렌더된다 — 스토어 오염 방지
