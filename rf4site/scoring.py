@@ -88,7 +88,7 @@ def _window_clause(window):
 def _tier_records(conn, species, window):
     """시간창(first_seen 기준 롤링) 내 해당 어종의 **전체 기록**을
     (tier, bait, waterbody, weight_g, caught_date, first_seen)로 반환.
-    tier: 'rare' | 'trophy' | 'normal'. 트로피 기준 미등록 어종이면 빈 리스트.
+    tier: 'rare' | 'trophy' | 'normal'. 트로피 기준이 비어 있는 어종은 전부 'normal'.
     무게 하한 없음 — 작은 기록도 활성도 판단의 근거이므로 전부 포함."""
     q = f"""
     SELECT CASE
@@ -100,7 +100,6 @@ def _tier_records(conn, species, window):
     FROM catches c
     JOIN species_master t ON t.species = c.species
     WHERE c.species = ?
-      AND t.trophy_g IS NOT NULL
       AND c.first_seen >= {_window_clause(window)}
     """
     return conn.execute(q, (species,)).fetchall()
@@ -249,6 +248,10 @@ def _score_from_rows(rows, trophy_g, rare_g, species, window, waterbody):
         # 표본 미달은 모델 신뢰 구간 밖 — 합산 보정 없이 그냥 비활성 처리(원칙 #2 유지)
         return {**base, "state": STATE_INACTIVE, "score": 0.0, "low_sample": True}
 
+    if trophy_g is None:
+        # 트로피 기준이 아직 없는 어종(자동 등록된 새 어종 등) — 무게 비율 피처를 못 만들어 점수를 내지 않는다
+        return {**base, "state": STATE_INACTIVE, "score": 0.0, "low_sample": True}
+
     features = {
         **{k: v for k, v in base.items() if k != "top_bait"},
         **_ratio_from_rows(rows, trophy_g, rare_g),
@@ -282,7 +285,7 @@ def score_species(conn, species, window="today"):
                      key=lambda wb: (per_water[wb]["score"], per_water[wb]["n_total"]))
         rep = per_water[top_wb]
     else:
-        # 기록이 아예 없으면(트로피 미등록 등) 빈 카드
+        # 기록이 아예 없으면 빈 카드
         rep = _score_from_rows([], trophy_g, rare_g, species, window, None)
         top_wb = None
 

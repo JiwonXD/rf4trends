@@ -1013,6 +1013,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1440·모바일 390에서 칩·맵·검색어를 둔 채 새 집계를 받아 그대로 이어지는지, 검색 칸 입력 중엔 새로고침되지 않는지 확인.
 - **파일**: rf4site/scoring.py, rf4site/app.py, rf4site/templates/_app_script.html, dashboard.html, ranks.html, species.html, tools/test_app.py
 
+`[변경]` **새 어종 자동 등록(D-91)**
+
+- 게임 패치로 생긴 어종이 수집되면 바로 어종 목록에 추가됨.
+- 트로피·레어 기준은 비워 두고 화면엔 '-'로 표시, 기준을 넣기 전까진 기록만 보이고 점수는 없음.
+- 기준 입력이 필요하다는 경고는 서버 로그에만 남음.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(기준 빈 어종 테스트 추가). 수집 루프를 한 번 돌려 흑해 송어가 마스터·서식 수역에 등록되는 것과 390·1440 상세 화면 확인.
+- **파일**: rf4site/app.py, rf4site/scoring.py, rf4site/templates/species.html, tools/test_scoring.py
+
 ---
 
 ## 부록 — 운영 환경

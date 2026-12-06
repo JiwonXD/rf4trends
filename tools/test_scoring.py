@@ -43,6 +43,7 @@ CREATE TABLE catches (id INTEGER PRIMARY KEY, species TEXT, weight_g INT,
   waterbody TEXT, bait TEXT, player TEXT, caught_date TEXT,
   source TEXT DEFAULT 'weekly_record', first_seen TEXT);
 CREATE TABLE species_master (species TEXT PRIMARY KEY, trophy_g INT, rare_trophy_g INT, added_at TEXT DEFAULT (datetime('now')));
+CREATE TABLE species_waterbodies (species TEXT NOT NULL, waterbody TEXT NOT NULL, UNIQUE (species, waterbody));
 INSERT INTO species_master (species,trophy_g,rare_trophy_g) VALUES ('검은 잉어',28000,40000);
 INSERT INTO species_master (species,trophy_g,rare_trophy_g) VALUES ('잉어',10000,15000);
 """)
@@ -101,6 +102,20 @@ check("top_active: limit 개수만큼만 반환", len(scoring.top_active("today"
 check("top_active: 점수 상위 5개(내림차순)",
       [c["species"] for c in scoring.top_active("today")] == ["S7", "S6", "S5", "S4", "S3"])
 check("top_active: 스토어를 변경하지 않음", scoring._store["today"] == before)
+
+# 7) 트로피 기준이 빈 어종(자동 등록된 새 어종): 기록은 보이고 점수는 없다
+sconn.execute("INSERT INTO species_master (species) VALUES ('흑해 송어')")
+for i in range(6):
+    sconn.execute("INSERT INTO catches (species,weight_g,waterbody,bait,player,caught_date,first_seen) "
+                  "VALUES ('흑해 송어',?,'곰 호수','크랜베리',?, '2026-06-12', datetime('now','-30 minute'))",
+                  (3000 + i, f'b{i}'))
+new = scoring.score_species(sconn, "흑해 송어", "today")
+check("기준 빈 어종: 기록 수 집계", new["n_total"] == 6)
+check("기준 빈 어종: 점수 없음(비활성)", new["state"] == scoring.STATE_INACTIVE and new["score"] == 0.0)
+nd = scoring.species_detail(sconn, "흑해 송어", "today")
+check("기준 빈 어종: 상세 기록 전부 normal",
+      len(nd["records"]) == 6 and all(r["tier"] == "normal" for r in nd["records"]))
+check("기준 빈 어종: 기준값 None", nd["trophy_str"] is None and nd["rare_str"] is None)
 
 scoring._store = {}  # 테스트 종료 후 스토어 초기화(오염 방지)
 sconn.close()
