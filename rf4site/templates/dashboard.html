@@ -81,8 +81,17 @@
 /* PC 3열(D-79): 왼쪽 전체 목록 · 가운데 내 어종 목록 · 오른쪽 사이드바(뜨는 어종 타일 + 순위 패널). 두 목록을 접지 않고 나란히 */
 @media (min-width: 1024px) {
   .dash { grid-template-columns: minmax(0, 42fr) minmax(0, 52fr) 320px; grid-template-areas: "lib mine trend" "lib mine panels"; grid-template-rows: auto 1fr; gap: 0 24px; align-items: start; }
-  .lib { grid-area: lib; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain;
-         background: var(--surface); border-radius: 20px; padding: 4px 18px 14px; scrollbar-width: thin; }
+  .lib { grid-area: lib; position: sticky; top: 12px; max-height: calc(100vh - 94px); display: flex; flex-direction: column;
+         background: var(--surface); border-radius: 20px; padding: 4px 18px 14px; }
+  /* 제목·검색·칩은 고정, 목록만 카드 안에서 스크롤 */
+  .lib > * { flex: none; }
+  .lib > .grp { flex: 0 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -8px; padding: 0 8px; }
+  /* 스크롤바: 기본(화살표 달린 회색 막대) 대신 얇고 둥근 막대만 */
+  .lib > .grp::-webkit-scrollbar { width: 6px; }
+  .lib > .grp::-webkit-scrollbar-track { background: transparent; }
+  .lib > .grp::-webkit-scrollbar-thumb { background: color-mix(in srgb, var(--faint) 45%, transparent); border-radius: 3px; }
+  .lib > .grp::-webkit-scrollbar-thumb:hover { background: var(--faint); }
+  @supports not selector(::-webkit-scrollbar) { .lib > .grp { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--faint) 45%, transparent) transparent; } }
   .lib .row { margin: 0 -8px; padding: 7px 8px; }
   .lib a.row:hover { background: var(--surface-2); }
   .mcol { display: block; grid-area: mine; }
@@ -91,6 +100,7 @@
   /* 왼쪽 목록은 늘 전체 — 전환 버튼 대신 제목만 */
   .scope [data-scope="mine"] { display: none; }
   .scope button { color: var(--text); cursor: default; }
+  .lib-head a { display: none; }   /* 어종 관리는 상단 헤더 버튼 하나로 */
   .lib .lib-head { margin-top: 18px; }
   .lib .sq { width: 46px; height: 46px; font-size: 15px; }
   #lq { background: var(--bg); }
@@ -222,7 +232,7 @@
     {% endif %}
   </section>
   <section class="lib mcol">
-    <div class="lib-head"><h2>{{ t("내 어종") }}</h2><span class="right"><a class="tap" href="/onboarding?window={{ window }}">{{ t("어종 관리") }}</a></span></div>
+    <div class="lib-head"><h2>{{ t("내 어종") }}</h2></div>
     {% if not username %}
     <p class="notice"><a href="/login">{{ t("로그인") }}</a>{{ t("하면 선호 어종만 모아볼 수 있어요.") }}</p>
     {% elif cards %}

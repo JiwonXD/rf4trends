@@ -935,6 +935,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 실데이터로 1920·2560 라이트·다크 캡처.
 - **파일**: rf4site/templates/dashboard.html, rf4site/ui_translations.csv, tools/test_app.py
 
+`[변경]` **PC 홈 목록 안쪽 스크롤과 어종 관리 버튼 정리(D-80)**
+
+- 전체·내 어종 카드에서 제목·검색·칩은 고정되고 물고기 목록만 스크롤됨.
+- 스크롤바를 얇고 둥근 막대로 바꿈.
+- PC에선 카드 안 '어종 관리'를 빼고 상단 버튼만 남김.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 실데이터로 1920·2560 라이트·다크 캡처.
+- **파일**: rf4site/templates/dashboard.html
+
 ---
 
 ## 부록 — 운영 환경
