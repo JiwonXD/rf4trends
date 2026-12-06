@@ -65,6 +65,19 @@ direct = scoring.score_species(sconn, "검은 잉어", "today")
 dash = scoring.dashboard(sconn, ["검은 잉어"], "today")
 check("dashboard 결과가 즉석계산과 동일(스토어 조회)", dash[0] == direct)
 
+# 맵 필터(D-93): by_water는 그 맵의 어종을 상태와 상관없이 담는다 — 표본 미달(비활성) 맵, 기록 0건 서식 수역 맵도
+sconn.execute("INSERT INTO catches (species,weight_g,waterbody,bait,player,caught_date,first_seen) "
+              "VALUES ('검은 잉어',30000,'모기 호수','지렁이','m1','2026-06-12', datetime('now','-30 minute'))")
+sconn.execute("INSERT INTO species_waterbodies (species, waterbody) VALUES ('검은 잉어','엠버 호수')")
+bw = scoring.score_species(sconn, "검은 잉어", "today")["by_water"]
+check("by_water: 기록 있는 비활성 맵 포함", bw.get("모기 호수", {}).get("state") == scoring.STATE_INACTIVE)
+check("by_water: 기록 0건 서식 수역 맵 포함(비활성·0건)",
+      bw.get("엠버 호수") == {"state": scoring.STATE_INACTIVE, "score": 0.0, "top_bait": None, "n_rare": 0, "n_trophy": 0, "n_normal": 0})
+check("by_water: 기록 맵 값은 서식 맵 기본값에 덮이지 않음", bw.get("곰 호수", {}).get("n_rare", 0) + bw.get("곰 호수", {}).get("n_trophy", 0) > 0)
+sconn.execute("DELETE FROM catches WHERE player = 'm1'")
+sconn.execute("DELETE FROM species_waterbodies")
+sconn.commit()
+
 # 2) 스토어에 센티널 값을 심으면 dashboard가 그 값을 그대로 반환 — 스토어가 실제로 소비됨을 증명
 sentinel = dict(scoring._store["today"]["검은 잉어"])
 sentinel["score"] = 12345.0
