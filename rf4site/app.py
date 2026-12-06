@@ -65,6 +65,17 @@ def _collect_loop(stop_event):
     """백그라운드 수집 루프 — 15분 주기. 서버와 같은 프로세스에서 상시 구동.
     하루에 한 번(자정 이후 첫 사이클) 7일 초과 데이터를 아카이브하고 정리한다."""
     last_prune_day = None
+    # 기동 직후엔 첫 수집(30개 게시판, 수 분)이 끝나야 스토어가 차서, 그동안 화면이 집계 중으로만 보였다.
+    # 수집 전에 이미 쌓인 데이터로 한 번 먼저 계산해 둔다. 이 점수는 첫 사이클 푸시 비교엔 쓰지 않는다 —
+    # 꺼져 있던 동안의 기록이 첫 수집에 한꺼번에 들어오므로 재시작 직후엔 비교를 건너뛰는 D-61 동작 유지.
+    boot = True
+    conn = sqlite3.connect(DB_PATH, timeout=30)
+    try:
+        print(f"[점수 사전계산] 기동 시 {scoring.refresh_scores(conn)}종 완료")
+    except Exception as e:
+        print(f"[점수 사전계산 실패] {e}")
+    finally:
+        conn.close()
     while not stop_event.is_set():
         conn = sqlite3.connect(DB_PATH, timeout=30)
         try:
@@ -83,7 +94,7 @@ def _collect_loop(stop_event):
                 print(f"[수집 실패] {e}")
 
             # 수집 성공 여부와 무관하게 점수 사전계산은 실행 (D-53, 시간창 롤링 신선도 유지)
-            prev_scores = scoring._store   # 활성도 임계값 '넘는 순간' 판정용 직전 사이클 점수(D-61)
+            prev_scores = {} if boot else scoring._store   # 활성도 임계값 '넘는 순간' 판정용 직전 사이클 점수(D-61)
             try:
                 n = scoring.refresh_scores(conn)
                 print(f"[점수 사전계산] {n}종 완료")
@@ -100,6 +111,7 @@ def _collect_loop(stop_event):
             print(f"[수집 준비 실패] {e}")
         finally:
             conn.close()
+            boot = False
 
         # 하루 1회 아카이브 + 정리 (UTC 날짜가 바뀐 첫 사이클에만).
         # maintenance가 UTC(datetime('now')) 기준으로 정리하므로 판단도 UTC로 통일.
@@ -303,6 +315,7 @@ def dashboard(request: Request, window: str | None = None):
             "last_collected": last_collected(conn),
             "username": username,
             "favorites": set(favorites),
+            "scores_ready": bool(scoring._store),
             **_panel_context(conn, uid, window),
         })
     finally:

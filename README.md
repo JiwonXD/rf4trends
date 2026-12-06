@@ -892,6 +892,16 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 390px 라이트·다크에서 열기·별 누르기·다른 곳 눌러 닫기·내 어종에서 빼기·탭 이동 확인.
 - **파일**: rf4site/templates/dashboard.html
 
+### 12-06 · 로딩 중 표시
+
+`[코드버그]` **로딩 중과 실제로 없음 구분(D-76)**
+
+- 서버 재시작 직후 점수 계산 전에는 '지금 뜨는 어종'이 "없어요"로, 홈 '전체'가 내 어종만 보이던 문제 수정.
+- 서버를 켜면 수집보다 먼저 이미 쌓인 데이터로 점수를 계산해, 비는 시간이 수 분에서 수 초로 줄어듦.
+- 그래도 비어 있는 동안엔 "활성도를 집계하는 중이에요"로 표시. 지금 뜨는 어종은 상위 5종이라 '없어요' 문구는 뺌.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 홈에서 스토어를 비웠을 때와 채운 뒤를 캡처로 비교.
+- **파일**: rf4site/app.py, rf4site/templates/dashboard.html, rf4site/templates/ranks.html, rf4site/ui_translations.csv
+
 ---
 
 ## 부록 — 운영 환경

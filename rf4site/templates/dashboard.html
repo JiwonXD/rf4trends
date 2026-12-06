@@ -97,7 +97,7 @@
       </a>
     {% endfor %}
     </div>
-    {% else %}<p class="sub">{{ t("지금은 뜨는 어종이 없어요") }}</p>{% endif %}
+    {% else %}<p class="sub">{{ t("활성도를 집계하는 중이에요. 잠시 후 새로고침해 주세요.") }}</p>{% endif %}{# 상위 5종이라 비는 건 스토어가 아직 안 찼을 때뿐 #}
   </section>
 
   {% if has_data %}
@@ -148,6 +148,7 @@
     {% endfor %}
     </div>
     <p id="nofilter" class="sub" style="display:none; padding:16px 0;">{{ t("이 상태인 어종이 없어요") }}</p>
+    {% if not scores_ready %}<p id="allwait" class="sub" style="display:none; padding:16px 0;">{{ t("활성도를 집계하는 중이에요. 잠시 후 새로고침해 주세요.") }}</p>{% endif %}
     {% set mine = cards | selectattr('species', 'in', favorites) | list if username else cards %}{# 로그인이면 내 어종 기준(D-71) #}
     {% if mine and mine[0].state == '비활성' and window == '6h' %}
       <p class="sub" style="text-align:center; margin-top:16px;">
@@ -166,16 +167,20 @@
 (() => {
   const scopes = [...document.querySelectorAll('[data-scope]')];
   let want = '', scope = scopes.length ? 'mine' : 'all';
+  const ready = {{ scores_ready | tojson }};   // 스토어가 차기 전엔 '전체'에 내 어종만 있어, 그 사이엔 집계 중으로 보여준다
   const apply = () => {
     scopes.forEach(b => b.classList.toggle('on', b.dataset.scope === scope));
     let shown = 0;
     document.querySelectorAll('#cards .row').forEach(r => {
-      const show = (!want || r.dataset.state === want) && (scope === 'all' || r.dataset.mine === '1');
+      const show = (!want || r.dataset.state === want) && (scope === 'all' ? ready : r.dataset.mine === '1');
       r.style.display = show ? '' : 'none';
       if (show) shown++;
     });
     const none = document.getElementById('nofilter');
-    if (none) none.style.display = shown ? 'none' : 'block';
+    const wait = scope === 'all' && !ready;
+    if (none) none.style.display = shown || wait ? 'none' : 'block';
+    const allwait = document.getElementById('allwait');
+    if (allwait) allwait.style.display = wait ? 'block' : 'none';
   };
   document.querySelectorAll('[data-filter]').forEach(chip => chip.addEventListener('click', () => {
     want = chip.dataset.filter;
