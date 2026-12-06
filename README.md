@@ -989,6 +989,13 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 390px 어종 상세 미끼 순위 전후 캡처.
 - **파일**: rf4site/i18n.py, tools/test_app.py
 
+`[코드버그]` **PC 홈 내 어종 목록 넘침 수정(D-87)**
+
+- 즐겨찾기가 많을 때 가운데 '내 어종' 줄이 카드 밖으로 이어져 푸터와 겹치던 문제.
+- 이제 전체 목록처럼 제목은 고정되고 목록만 카드 안에서 스크롤됨.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1920 라이트·다크에서 즐겨찾기 32종으로 전후 캡처.
+- **파일**: rf4site/templates/dashboard.html
+
 ---
 
 ## 부록 — 운영 환경

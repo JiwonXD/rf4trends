@@ -100,7 +100,7 @@
   @supports not selector(::-webkit-scrollbar) { .lib > .grp { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--faint) 45%, transparent) transparent; } }
   .lib .row { margin: 0 -8px; padding: 7px 8px; }
   .lib a.row:hover { background: var(--surface-2); }
-  .mcol { display: block; grid-area: mine; }
+  .mcol { display: flex; grid-area: mine; }   /* .lib의 세로 flex를 덮어쓰지 않게 — 내 어종도 카드 안에서 스크롤 */
   .lib .notice { display: none; }   /* 로그인 안내는 가운데 열에 */
   .mcol .notice { display: block; }
   /* 왼쪽 목록은 늘 전체 — 전환 버튼 대신 제목만 */
