@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t("내 어종 대시보드") }}{% endblock %}
+{% block body_attrs %} data-live="{{ score_stamp() }}"{% endblock %}
 {% block tab %}home{% endblock %}
 {% block parent %}{% endblock %}
 {% block head %}
@@ -208,11 +209,11 @@
   <section class="lib">
     <div class="lib-head">
       {% if username %}
-      <h2 class="scope" role="group"><button type="button" class="tap on" data-scope="mine">{{ t("내 어종") }}</button><button type="button" class="tap" data-scope="all">{{ t("전체") }}</button></h2>
+      <h2 class="scope" role="group"><button type="button" class="tap on" data-keep data-scope="mine">{{ t("내 어종") }}</button><button type="button" class="tap" data-keep data-scope="all">{{ t("전체") }}</button></h2>
       {% else %}
       <h2>{{ t("전체 어종") }}</h2>
       {% endif %}
-      <span class="right">{% if cards %}{# 맵(수역) 필터(D-85): 고르면 그 맵의 점수·미끼로 다시 보여준다. 맵이 18개 안팎이라 칩 대신 제목 줄의 선택 상자 #}{% set ns = namespace(w=[]) %}{% for c in cards %}{% for wb in (c.by_water or {}) %}{% if wb not in ns.w %}{% set ns.w = ns.w + [wb] %}{% endif %}{% endfor %}{% endfor %} <span class="wbsel"><button type="button" class="wbbtn tap" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ t('맵으로 거르기') }}"><span>{{ t("모든 맵") }}</span></button><span class="wbmenu" role="listbox"><button type="button" role="option" class="on" data-wb="">{{ t("모든 맵") }}</button><hr>{% for wb in ns.w | sort %}<button type="button" role="option" data-wb="{{ wb }}">{{ tr_name('waterbodies', wb) }}</button>{% endfor %}</span></span><button type="button" class="qbtn tap" aria-label="{{ t('어종 검색') }}"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>{% endif %}<a class="tap" href="/onboarding?window={{ window }}">{{ t("어종 관리") }}</a></span>
+      <span class="right">{% if cards %}{# 맵(수역) 필터(D-85): 고르면 그 맵의 점수·미끼로 다시 보여준다. 맵이 18개 안팎이라 칩 대신 제목 줄의 선택 상자 #}{% set ns = namespace(w=[]) %}{% for c in cards %}{% for wb in (c.by_water or {}) %}{% if wb not in ns.w %}{% set ns.w = ns.w + [wb] %}{% endif %}{% endfor %}{% endfor %} <span class="wbsel"><button type="button" class="wbbtn tap" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ t('맵으로 거르기') }}"><span>{{ t("모든 맵") }}</span></button><span class="wbmenu" role="listbox"><button type="button" role="option" class="on" data-keep data-wb="">{{ t("모든 맵") }}</button><hr>{% for wb in ns.w | sort %}<button type="button" role="option" data-keep data-wb="{{ wb }}">{{ tr_name('waterbodies', wb) }}</button>{% endfor %}</span></span><button type="button" class="qbtn tap" aria-label="{{ t('어종 검색') }}"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>{% endif %}<a class="tap" href="/onboarding?window={{ window }}">{{ t("어종 관리") }}</a></span>
     </div>
     {% if not username %}
     <p class="notice"><a href="/login">{{ t("로그인") }}</a>{{ t("하면 선호 어종만 모아볼 수 있어요.") }}</p>
@@ -220,11 +221,11 @@
     {% if not cards %}
     <div class="empty">{{ t("활성도를 집계하는 중이에요. 잠시 후 새로고침해 주세요.") }}</div>
     {% else %}
-    <div class="lsearch"><label><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="lq" type="search" placeholder="{{ t('어종 검색') }}" aria-label="{{ t('어종 검색') }}" autocomplete="off"></label><button type="button" class="qcancel tap">{{ t("취소") }}</button></div>
+    <div class="lsearch"><label><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="lq" data-keep type="search" placeholder="{{ t('어종 검색') }}" aria-label="{{ t('어종 검색') }}" autocomplete="off"></label><button type="button" class="qcancel tap">{{ t("취소") }}</button></div>
     <div class="chips" role="group" aria-label="{{ t('상태로 거르기') }}">
-      <button type="button" class="chip tap on" data-filter="">{{ t("전체") }}</button>
+      <button type="button" class="chip tap on" data-keep data-filter="">{{ t("전체") }}</button>
       {% for st in ['강한 활성', '활성', '탐색'] %}
-      <button type="button" class="chip tap" data-filter="{{ st }}">{{ t(st) }}</button>
+      <button type="button" class="chip tap" data-keep data-filter="{{ st }}">{{ t(st) }}</button>
       {% endfor %}
     </div>
     {% set rows_html %}

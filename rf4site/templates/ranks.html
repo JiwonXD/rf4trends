@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ t("순위") }} {{ t("— RF4 트렌드") }}{% endblock %}
+{% block body_attrs %} data-live="{{ score_stamp() }}"{% endblock %}
 {% block tab %}ranks{% endblock %}
 {% block head %}
 <style>

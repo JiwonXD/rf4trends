@@ -309,6 +309,13 @@ check("비로그인 대시보드: 전 어종 카드 표시(D-59)", all(f"/specie
       for sp in ("검은 잉어", "타이멘", "무지개 송어", "붕어")) and "활성도를 집계하는 중이에요" not in r.text)
 check("비로그인 대시보드: 선호 모아보기 로그인 안내", "하면 선호 어종만 모아볼 수 있어요." in r.text)
 check("비로그인 대시보드: 줄 별 없음(D-78)", 'class="fav"' not in r.text)
+# 자동 새로고침(D-89): 화면에 박힌 집계 시각과 /api/stamp가 같고, 다시 집계하면 새 값을 준다
+_st = _guest.get("/api/stamp")
+check("집계 시각 API: 화면 값과 같음·캐시 금지", _st.json()["stamp"] and f'data-live="{_st.json()["stamp"]}"' in r.text
+      and _st.headers["cache-control"] == "no-store")
+_sc.stamp = ""
+_conn_g = sqlite3.connect("rf4.db"); _sc.refresh_scores(_conn_g); _conn_g.close()
+check("집계 시각 API: 다시 집계하면 새 값", _guest.get("/api/stamp").json()["stamp"] == _sc.stamp != "")
 _sc._store = {}
 r = _guest.get("/onboarding")
 check("비로그인 어종 목록 200, 선택 카운트·즐겨찾기 거르기 숨김", r.status_code == 200 and "검은 잉어" in r.text and 'id="count"' not in r.text and 'id="f-fav"' not in r.text)
