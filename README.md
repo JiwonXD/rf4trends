@@ -912,6 +912,17 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 실데이터로 모바일 390px 라이트·다크 열기·입력·취소 움직임 녹화, PC·태블릿 폭 캡처.
 - **파일**: rf4site/templates/dashboard.html, rf4site/ui_translations.csv
 
+### 12-06 · PC 홈 목록 줄
+
+`[변경]` **PC 홈 목록 줄 재구성과 즐겨찾기 별(D-78)**
+
+- PC 홈 '내 어종 / 전체' 목록의 줄마다 점수 오른쪽에 별이 생겨, 누르면 바로 즐겨찾기를 켜고 끔. 내 어종에서 끄면 그 줄이 빠짐.
+- 줄을 이름·수역 / 미끼 / 트로피·일반 건수 세 줄로 정리. 첫 줄은 끝까지 써서 수역이 안 잘림.
+- 상태 배지는 점수 색과 겹쳐서 빼고, 일관성은 어종 상세에서만 보임.
+- 모바일은 그대로(밀어서 즐겨찾기).
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 실데이터로 PC 라이트·다크 내 어종/전체 캡처, 별 켜기·끄기와 내 어종에서 줄 빠짐 확인.
+- **파일**: rf4site/templates/dashboard.html, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경

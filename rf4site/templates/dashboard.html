@@ -54,6 +54,29 @@
 #cards .row.dim { opacity: 1; }
 #cards .row.dim > *, #cards .row.dim::before { opacity: .55; }
 #cards .row.dim::after { opacity: .385; }
+/* PC 줄 재구성 + 즐겨찾기 별(D-78): 넓은 화면은 밀기 대신 줄 끝에 별을 그대로 둔다. 별은 지금 상태(노란 채운 별 = 즐겨찾기) */
+.row .fav { display: none; }
+@media (min-width: 760px) {
+  .row .fav { display: grid; place-items: center; flex: none; width: 32px; height: 32px; margin: 0 -6px 0 -4px; border-radius: 50%; color: var(--faint); cursor: pointer; }
+  .row .fav svg.i { width: 20px; height: 20px; transition: transform .15s cubic-bezier(.3, 1.6, .5, 1); }
+  .row .fav:hover { color: var(--muted); }
+  .row[data-mine="1"] .fav { color: var(--star); }
+  .row[data-mine="1"] .fav svg.i { fill: currentColor; }
+  .row .fav.pop svg.i { transform: scale(1.3); }
+  /* 줄은 이름·수역 / 미끼 / 트로피·일반 세 줄 — 상태는 점수 색이 보여주므로 배지는 뺀다 */
+  #cards .row .badge { display: none; }
+  /* 첫 줄(이름·수역)은 점수·별 칸까지 끝까지 쓴다. 점수·별은 그대로 줄 가운데(세로로 첫 줄과 겹치지 않음) */
+  #cards .row:not(.dim) { display: grid; grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto auto; gap: 0 8px; }
+  #cards .row:not(.dim) .mid, #cards .row:not(.dim) .s { display: contents; }
+  #cards .row:not(.dim) .sq { grid-row: 1 / 4; margin-right: 4px; }
+  #cards .row .t, #cards .row .wb { grid-row: 1; align-self: baseline; }
+  #cards .row .wb { grid-column: 3 / -1; }
+  #cards .row .wb, #cards .row .bt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #cards .row .bt, #cards .row .s2 { grid-column: 2 / 4; }
+  #cards .row .rsc { grid-area: 1 / 4 / 4 / 5; margin-left: 4px; }
+  #cards .row:not(.dim) .fav { grid-area: 1 / 5 / 4 / 6; }
+  #cards .row .bt i { display: none; }
+}
 /* PC: 왼쪽 내 어종 라이브러리 + 가운데 피드 */
 @media (min-width: 1024px) {
   .dash { grid-template-columns: 360px minmax(0, 1fr); grid-template-areas: "lib trend" "lib panels"; grid-template-rows: auto 1fr; align-items: start; }
@@ -160,10 +183,11 @@
         <div class="sq num{{ ' pic' if ic }}">{% if ic %}<img src="{{ ic }}" alt="" loading="lazy">{% else %}{{ c.score }}{% endif %}</div>
         <div class="mid">
           <div class="t">{{ tr_name('species', c.species) }}</div>
-          <div class="s"><span class="badge">{{ t(c.state) }}</span> {% if c.top_waterbody %}{{ tr_name('waterbodies', c.top_waterbody) }}{% endif %}{% if c.top_bait %} · {{ tr_name('baits', c.top_bait) }}{% endif %}</div>
-          <div class="s2">{{ t("트로피") }} {{ c.n_rare + c.n_trophy }}{{ t("건") }}{% if c.n_rare %} {{ t("(레어") }} {{ c.n_rare }}){% endif %} {{ t("· 일반") }} {{ c.n_normal }}{{ t("건") }} · {{ t("일관성") }} {{ c.consistency }}%{% if c.state == '탐색' %} {{ t("— 미끼 분산") }}{% endif %}</div>
+          <div class="s"><span class="badge">{{ t(c.state) }}</span> {% if c.top_waterbody %}<span class="wb">{{ tr_name('waterbodies', c.top_waterbody) }}</span>{% endif %}{% if c.top_bait %}<span class="bt"><i> · </i>{{ tr_name('baits', c.top_bait) }}</span>{% endif %}</div>
+          <div class="s2">{{ t("트로피") }} {{ c.n_rare + c.n_trophy }}{{ t("건") }}{% if c.n_rare %} {{ t("(레어") }} {{ c.n_rare }}){% endif %} {{ t("· 일반") }} {{ c.n_normal }}{{ t("건") }}</div>
         </div>
         {% if ic %}<b class="rsc num">{{ c.score }}</b>{% endif %}
+        {% if username %}<span class="fav" role="button" aria-label="{{ t('즐겨찾기') }}"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span>{% endif %}
       </a>
       {% else %}
       <a class="row tap dim st-off" data-sp="{{ c.species }}" data-state="{{ c.state }}" data-mine="{{ 1 if c.species in favorites else 0 }}" href="/species/{{ c.species | urlencode }}?window={{ window }}">
@@ -172,6 +196,7 @@
           <div class="t">{{ tr_name('species', c.species) }}</div>
           <div class="s"><span class="badge">{{ t("비활성") }}</span> {{ t("기록") }} {{ c.n_total }}{{ t("건 —") }} {% if c.low_sample %}{{ t("표본 부족") }}{% else %}{{ t("활성 신호 없음") }}{% endif %}</div>
         </div>
+        {% if username %}<span class="fav" role="button" aria-label="{{ t('즐겨찾기') }}"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></span>{% endif %}
       </a>
       {% endif %}
     {% endfor %}
@@ -230,6 +255,21 @@
     apply();
   }));
   apply();
+
+  // PC 줄 별(D-78): 누르면 상세로 가지 않고 즐겨찾기만 토글. 내 어종에서 빼면 그 줄은 목록에서 빠진다
+  document.getElementById('cards')?.addEventListener('click', async e => {
+    const star = e.target.closest('.fav');
+    if (!star) return;
+    e.preventDefault();
+    const r = star.closest('.row');
+    const on = r.dataset.mine === '1';
+    const res = await fetch('/api/favorites/' + encodeURIComponent(r.dataset.sp), { method: on ? 'DELETE' : 'POST' });
+    if (!res.ok) return;
+    r.dataset.mine = on ? '0' : '1';
+    star.classList.add('pop');
+    setTimeout(() => star.classList.remove('pop'), 150);
+    if (on && scope === 'mine') setTimeout(apply, 250);
+  });
 
   // 밀어서 즐겨찾기(D-75): 터치로 줄을 오른쪽→왼쪽으로 밀면 별 버튼이 열리고, 별을 누르면 즐겨찾기 토글. 로그인 사용자만
   const list = document.getElementById('cards');
