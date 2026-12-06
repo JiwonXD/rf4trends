@@ -569,6 +569,16 @@ r = c.get("/fish/검은 잉어.png")
 check("받아 둔 아이콘 서빙", r.status_code == 200 and r.headers["content-type"] == "image/png")
 check("받아 둔 아이콘은 대시보드·상세·어종 목록에 표시", all('src="/fish/' in c.get(u).text for u in ("/", "/species/검은 잉어", "/onboarding")))
 
+# 시간창 기억(D-73) — 고른 6h/24h를 쿠키로 남겨, 주소에 window가 없는 화면·다시 연 앱에서도 유지
+_w = TestClient(app, base_url="https://testserver")
+check("시간창 기억: 처음엔 24h", 'href="?window=today" class="tap on"' in _w.get("/").text)
+_w.get("/?window=6h")
+check("시간창 기억: 6h 고른 뒤 주소 없이 열어도 6h", 'href="?window=6h" class="tap on"' in _w.get("/").text
+      and 'href="?window=6h" class="tap on"' in _w.get("/ranks").text and "/ranks?window=6h" in _w.get("/onboarding").text)
+_w.get("/ranks?window=today")
+check("시간창 기억: 24h로 되돌리면 24h", 'href="?window=today" class="tap on"' in _w.get("/").text)
+check("시간창 기억: 이상한 값은 무시", c.get("/?window=bad").cookies.get("rf4_window") is None)
+
 print("="*40)
 print("실패", len(fails), "건" if fails else "— 전체 통과")
 sys.exit(1 if fails else 0)
