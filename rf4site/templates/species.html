@@ -80,7 +80,7 @@
 }
 @media (max-width: 1023px) { .sp-grid { grid-template-columns: minmax(0, 1fr) 340px; gap: 0 24px; } }
 @media (max-width: 759px) {
-  .page-detail main { padding-bottom: calc(90px + env(safe-area-inset-bottom)); }
+  body.page-detail { padding-bottom: calc(76px + env(safe-area-inset-bottom)); }   /* 고정된 제보 버튼이 하단 안내(개인정보처리방침 링크)를 가리지 않게 */
   /* 히어로 색이 투명한 상단 바 밑까지 올라온다. 뒤로·시간창·테마는 상단 바가 맡는다 */
   .hero { margin: calc(-48px - env(safe-area-inset-top)) -16px 4px; border-radius: 0; padding: calc(56px + env(safe-area-inset-top)) 16px 20px;
     background: linear-gradient(180deg, color-mix(in srgb, var(--s) 38%, var(--bg)) 0%, var(--bg) 100%); }

@@ -943,6 +943,21 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 실데이터로 1920·2560 라이트·다크 캡처.
 - **파일**: rf4site/templates/dashboard.html
 
+`[변경]` **PC 전체 목록 사이드화와 어종 관리 진입점 정리(D-81)**
+
+- PC 홈의 전체 목록을 좁은 한 줄 목록(바탕 없음)으로 바꾸고, 내 어종을 넓은 메인 카드로 둠.
+- PC 상단의 '어종 관리' 버튼을 모든 페이지에서 뺌. 홈 전체 목록의 검색·별이 같은 일을 함.
+- 모바일 홈의 '어종 관리' 링크를 빼고 하단 '어종' 탭 하나만 남김.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 실데이터로 PC 1920·2560, 모바일 390px 라이트·다크 캡처.
+- **파일**: rf4site/templates/dashboard.html, rf4site/templates/base.html, tools/test_app.py
+
+`[코드버그]` **모바일 홈 가로 밀림과 어종 상세 하단 가림 수정(D-82)**
+
+- 홈에서 숨은 '취소' 버튼이 화면 밖으로 삐져나가 화면이 살짝 축소되고 하단 탭 글자가 잘리던 문제를 고침.
+- 어종 상세에서 '활성도 제보하기' 버튼이 맨 아래 안내(개인정보처리방침 링크)를 가리던 문제를 고침.
+- **검증**: 390px 에뮬레이션에서 페이지 폭 390px 확인, 상세 맨 아래까지 스크롤해 안내가 버튼 위로 보이는 것 확인.
+- **파일**: rf4site/templates/dashboard.html, rf4site/templates/species.html
+
 ---
 
 ## 부록 — 운영 환경
