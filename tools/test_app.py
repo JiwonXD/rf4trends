@@ -84,7 +84,7 @@ check("선호 등록 후 헤더 대시보드 활성", 'id="go"' in _hdr and "opa
 r = c.get("/")
 t = r.text
 check("대시보드 200", r.status_code == 200)
-check("대시보드엔 어종 관리 버튼 표시(헤더 컨텍스트 전환)", "어종 관리" in t)
+check("대시보드 헤더엔 어종 관리 버튼 없음(D-81)", "/onboarding?window=" not in t.split("</header>")[0])
 check("강한 활성 분류", "강한 활성" in t)
 check("활성 분류", ">활성<" in t.replace("강한 활성",""))
 check("탐색 분류", "탐색" in t)
@@ -96,7 +96,7 @@ check("대표 미끼 표기", "크랜베리 팝업 26" in t)
 r = c.get("/species/검은 잉어")
 t = r.text
 check("어종 상세 200", r.status_code == 200)
-check("어종 상세엔 어종 관리 버튼 표시(헤더 컨텍스트 전환)", "어종 관리" in t)
+check("어종 상세 헤더엔 어종 관리 버튼 없음(D-81)", "/onboarding?window=" not in t.split("</header>")[0])
 check("즐겨찾기인 어종은 채운 별 아이콘", 'id="addfav" class="fav-btn tap" data-on="1"' in t)
 check("트로피 기준선 표기", "28.0 kg" in t and "40.0 kg" in t)
 check("미끼/장소/트로피 블록 제목", "미끼 순위" in t and "장소 분포" in t and "최근 트로피 기록" in t)

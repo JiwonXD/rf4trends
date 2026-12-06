@@ -30,6 +30,7 @@ main { min-width: 0; padding-bottom: 40px; }
 }
 .site-footer a { color: var(--muted); }
 .nav-title, .nav-left, .home-title { display: none; }
+.controls .pc-only:empty { display: none; }   /* 헤더 버튼 자리가 빈 페이지(D-81) */
 
 /* 모바일(760px 미만): 상단 바는 (뒤로)·작은 제목·시간창·테마, 브랜드는 홈의 큰 제목으로, 나머지는 하단 탭과 내 정보로 */
 @media (max-width: 759px) {
@@ -65,7 +66,7 @@ main { min-width: 0; padding-bottom: 40px; }
       <a href="?window=6h" class="tap{{ ' on' if window == '6h' }}">6h</a>
       <a href="?window=today" class="tap{{ ' on' if window == 'today' }}">24h</a>
     </nav>
-    <span class="pc-only">{% block nav_btn %}<a class="btn tap" href="/onboarding?window={{ window }}">{{ t("어종 관리") }}</a>{% endblock %}</span>
+    <span class="pc-only">{% block nav_btn %}{% endblock %}{# PC 헤더의 어종 관리 버튼은 뺌(D-81) — 홈 전체 목록의 검색·별이 같은 일. 온보딩만 대시보드 버튼을 채운다 #}</span>
     {% include "_theme_btn.html" %}
     {% if username is defined and username %}
       <a class="btn tap pc-only" href="/me">{{ t("마이페이지") }}</a>

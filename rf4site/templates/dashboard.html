@@ -80,7 +80,7 @@
 .mcol { display: none; }
 /* PC 3열(D-79): 왼쪽 전체 목록 · 가운데 내 어종 목록 · 오른쪽 사이드바(뜨는 어종 타일 + 순위 패널). 두 목록을 접지 않고 나란히 */
 @media (min-width: 1024px) {
-  .dash { grid-template-columns: minmax(0, 42fr) minmax(0, 52fr) 320px; grid-template-areas: "lib mine trend" "lib mine panels"; grid-template-rows: auto 1fr; gap: 0 24px; align-items: start; }
+  .dash { grid-template-columns: 340px minmax(0, 1fr) 320px; grid-template-areas: "lib mine trend" "lib mine panels"; grid-template-rows: auto 1fr; gap: 0 24px; align-items: start; }
   .lib { grid-area: lib; position: sticky; top: 12px; max-height: calc(100vh - 94px); display: flex; flex-direction: column;
          background: var(--surface); border-radius: 20px; padding: 4px 18px 14px; }
   /* 제목·검색·칩은 고정, 목록만 카드 안에서 스크롤 */
@@ -112,6 +112,20 @@
   .tile { flex: 1 1 0; min-width: 0; } .art { height: auto; aspect-ratio: 1; border-radius: 14px; padding: 6px; justify-content: flex-start; }
   .art .sc { font-size: 16px; } .tile .t { font-size: 12px; text-align: left; }
 }
+/* PC 전체는 사이드 목록, 내 어종이 메인(D-81): 전체는 좁게·카드 바탕 없이·한 줄(아이콘·이름·수역·점수·별), 미끼·건수는 상세에서 */
+@media (min-width: 1024px) {
+  .mcol .lib-head h2 { font-size: 26px; }
+  .lib:not(.mcol) .lib-head h2 { font-size: 18px; }
+  .lib:not(.mcol) { background: none; padding-left: 0; padding-right: 0; }
+  .lib:not(.mcol) #lq { background: var(--surface); }
+  #cards .row .bt, #cards .row .s2, #cards .row.dim .s { display: none; }
+  #cards .sq { width: 34px; height: 34px; font-size: 12px; border-radius: 9px; }
+  #cards .row { padding-top: 5px; padding-bottom: 5px; align-items: center; }
+  #cards .row:not(.dim) .sq, #cards .row .rsc, #cards .row:not(.dim) .fav { grid-row: 1; }
+  #cards .row .t, #cards .row .wb { align-self: center; }
+  #cards .row .wb { grid-column: 3 / 4; }
+  #cards .rsc { font-size: 15px; }
+}
 /* 모바일: 순위 패널은 순위 탭으로 */
 @media (max-width: 759px) {
   .panels { display: none; }
@@ -123,12 +137,13 @@
   .art .sc { font-size: 15px; } .tile .t { font-size: 12px; margin-top: 5px; }
   .lib-head { margin-top: 28px; }
   .lib-head h2 { font-size: 22px; font-weight: 700; }
-  .lib-head a { font-size: 15px; font-weight: 500; color: var(--accent); }
+  .lib-head a { display: none; }   /* 어종 관리는 하단 '어종' 탭 하나로 */
   .lib .chips { margin-bottom: 12px; }
   .qbtn { display: inline-grid; place-items: center; width: 30px; height: 30px; color: var(--accent); }
   .qbtn svg { width: 22px; height: 22px; }
   /* 검색 칸은 제목 줄 위에 겹쳐 두고, 열면 iOS처럼 제목 줄이 위로 빠지며 칸이 돋보기 자리에서 왼쪽으로 펼쳐지고 '취소'가 오른쪽에서 들어온다. 닫을 땐 거꾸로 */
   .lib { position: relative; }
+  .lib { overflow-x: clip; }   /* 숨은 '취소'가 오른쪽으로 삐져나가 화면이 옆으로 밀리지 않게 */
   .lsearch { position: absolute; left: 0; right: 0; top: var(--qtop, 25px); margin: 0; z-index: 2; visibility: hidden; pointer-events: none;
              transition: visibility 0s .35s; }
   .lsearch label { opacity: 0; clip-path: inset(0 0 0 calc(100% - 38px) round 11px);
