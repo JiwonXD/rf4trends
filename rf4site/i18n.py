@@ -37,6 +37,8 @@ def translate(text, lang):
 
 
 def translate_name(kind, name, lang):
+    if kind == 'baits' and name and ';' in name:   # 원문(공식 기록)은 2미끼를 ';'로 구분 — 화면엔 쉼표로
+        return ', '.join(translate_name(kind, part.strip(), lang) for part in name.split(';'))
     if not name or lang == 'ko':
         return name
     table = NAMES.get(kind, {})
@@ -45,8 +47,6 @@ def translate_name(kind, name, lang):
     if lookup in table:
         return table[lookup].get(column) or name
     if kind == 'baits':
-        if ';' in name:
-            return '; '.join(translate_name(kind, part.strip(), lang) for part in name.split(';'))
         match = re.fullmatch(r'(.+?)(\s+\d+(?:\.\d+)?(?:\s*(?:mm|g))?)', lookup)
         if match and match[1] in table:
             return (table[match[1]].get(column) or match[1]) + match[2]

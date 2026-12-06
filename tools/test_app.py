@@ -324,7 +324,8 @@ c.get('/')
 check("번역 렌더가 scoring 캐시를 변경하지 않음", _sc._store == _cache_before)
 _sc._store = {}
 check("알 수 없는 미끼 색상·크기 보존", _i18n.translate_name('baits', 'Unknown 25g-004', 'en') == 'Unknown 25g-004')
-check("크기·미끼 조합 번역", _i18n.translate_name('baits', '옥수수; 옥수수 20', 'en') == _i18n.translate_name('baits', '옥수수', 'en') + '; ' + _i18n.translate_name('baits', '옥수수', 'en') + ' 20')
+check("크기·미끼 조합 번역", _i18n.translate_name('baits', '옥수수; 옥수수 20', 'en') == _i18n.translate_name('baits', '옥수수', 'en') + ', ' + _i18n.translate_name('baits', '옥수수', 'en') + ' 20')
+check("2미끼 쉼표 표시(한국어)", _i18n.translate_name('baits', '옥수수; 옥수수 20', 'ko') == '옥수수, 옥수수 20')
 
 check("달콤한 옥수수와 아미노 구분", _i18n.translate_name('baits', '달콤한 옥수수', 'en') == 'Sweet Corn' and _i18n.translate_name('baits', '아미노', 'en') == 'Amino')
 check("야생 자두 러시아어 크기 유지", _i18n.translate_name('baits', '야생 자두 15', 'ru') == 'Дикая слива 15')
