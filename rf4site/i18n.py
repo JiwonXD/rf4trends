@@ -4,7 +4,8 @@ import re
 from pathlib import Path
 
 BASE_DIR = Path(__file__).parent
-LANGUAGES = {'ko': '한국어', 'en': 'English', 'ru': 'Русский', 'zh-CN': '简体中文'}
+LANGUAGES = {'ko': '한국어', 'en': 'English', 'ja': '日本語', 'zh-CN': '简体中文', 'ru': 'Русский',
+             'de': 'Deutsch', 'fr': 'Français', 'pl': 'Polski'}
 COOKIE_NAME = 'rf4_language'
 
 
@@ -45,11 +46,11 @@ def translate_name(kind, name, lang):
     lookup = name.replace('\xa0', ' ')
     column = lang.replace('-', '_')
     if lookup in table:
-        return table[lookup].get(column) or name
+        return table[lookup].get(column) or table[lookup].get('en') or name
     if kind == 'baits':
         match = re.fullmatch(r'(.+?)(\s+\d+(?:\.\d+)?(?:\s*(?:mm|g))?)', lookup)
         if match and match[1] in table:
-            return (table[match[1]].get(column) or match[1]) + match[2]
+            return (table[match[1]].get(column) or table[match[1]].get('en') or match[1]) + match[2]
     return name
 
 

@@ -263,7 +263,7 @@ import i18n as _i18n
 import copy as _copy
 r = c.get("/login")
 check("기본 한국어 + 로그인 언어 메뉴", '<html lang="ko">' in r.text and 'action="/language"' in r.text)
-for _lang in ("en", "ru", "zh-CN"):
+for _lang in ("en", "ja", "zh-CN", "ru", "de", "fr", "pl"):
     r = c.post("/language", data={"language": _lang, "next": "/species/검은 잉어?window=6h"}, follow_redirects=False)
     check(f"{_lang} 선택 경로·시간창 유지", r.status_code == 303 and r.headers["location"].endswith("?window=6h"))
     check(f"{_lang} 쿠키 보안·기간", "Secure" in r.headers["set-cookie"] and "HttpOnly" in r.headers["set-cookie"] and "Max-Age=31536000" in r.headers["set-cookie"])
@@ -287,7 +287,7 @@ check("가입 오류 후 언어 전환 GET 대상 유지", 'value="/login?mode=s
 for _next in ("https://example.com", "//example.com", "/\\example.com", "/%2fexample.com", "/%5cexample.com", "/%0aexample.com"):
     r = c.post("/language", data={"language": "en", "next": _next}, follow_redirects=False)
     check(f"외부 리다이렉트 차단 {_next!r}", r.headers["location"] == "/")
-r = c.post("/language", data={"language": "fr"}, follow_redirects=False)
+r = c.post("/language", data={"language": "es"}, follow_redirects=False)
 check("미지원 언어 거부", r.status_code == 400 and not r.cookies)
 _anon = TestClient(app, base_url="https://testserver")
 _anon.cookies.set(_i18n.COOKIE_NAME, "invalid")
