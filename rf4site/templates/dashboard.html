@@ -51,9 +51,9 @@
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) #cards .row.lift { box-shadow: 6px 0 14px -6px rgba(255, 255, 255, .22); } }
 :root[data-theme="dark"] #cards .row.lift { box-shadow: 6px 0 14px -6px rgba(255, 255, 255, .22); }
 /* 흐린 줄(비활성)은 줄 대신 내용만 흐리게 — 줄 바탕이 비치지 않게 */
-#cards .row.dim { opacity: 1; }
-#cards .row.dim > *, #cards .row.dim::before { opacity: .55; }
-#cards .row.dim::after { opacity: .385; }
+:is(#cards, #mcards) .row.dim { opacity: 1; }
+:is(#cards, #mcards) .row.dim > *, :is(#cards, #mcards) .row.dim::before { opacity: .55; }
+:is(#cards, #mcards) .row.dim::after { opacity: .385; }
 /* PC 줄 재구성 + 즐겨찾기 별(D-78): 넓은 화면은 밀기 대신 줄 끝에 별을 그대로 둔다. 별은 지금 상태(노란 채운 별 = 즐겨찾기) */
 .row .fav { display: none; }
 @media (min-width: 760px) {
@@ -64,34 +64,43 @@
   .row[data-mine="1"] .fav svg.i { fill: currentColor; }
   .row .fav.pop svg.i { transform: scale(1.3); }
   /* 줄은 이름·수역 / 미끼 / 트로피·일반 세 줄 — 상태는 점수 색이 보여주므로 배지는 뺀다 */
-  #cards .row .badge { display: none; }
+  :is(#cards, #mcards) .row .badge { display: none; }
   /* 첫 줄(이름·수역)은 점수·별 칸까지 끝까지 쓴다. 점수·별은 그대로 줄 가운데(세로로 첫 줄과 겹치지 않음) */
-  #cards .row:not(.dim) { display: grid; grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto auto; gap: 0 8px; }
-  #cards .row:not(.dim) .mid, #cards .row:not(.dim) .s { display: contents; }
-  #cards .row:not(.dim) .sq { grid-row: 1 / 4; margin-right: 4px; }
-  #cards .row .t, #cards .row .wb { grid-row: 1; align-self: baseline; }
-  #cards .row .wb { grid-column: 3 / -1; }
-  #cards .row .wb, #cards .row .bt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  #cards .row .bt, #cards .row .s2 { grid-column: 2 / 4; }
-  #cards .row .rsc { grid-area: 1 / 4 / 4 / 5; margin-left: 4px; }
-  #cards .row:not(.dim) .fav { grid-area: 1 / 5 / 4 / 6; }
-  #cards .row .bt i { display: none; }
+  :is(#cards, #mcards) .row:not(.dim) { display: grid; grid-template-columns: auto minmax(0, max-content) minmax(0, 1fr) auto auto; gap: 0 8px; }
+  :is(#cards, #mcards) .row:not(.dim) .mid, :is(#cards, #mcards) .row:not(.dim) .s { display: contents; }
+  :is(#cards, #mcards) .row:not(.dim) .sq { grid-row: 1 / 4; margin-right: 4px; }
+  :is(#cards, #mcards) .row .t, :is(#cards, #mcards) .row .wb { grid-row: 1; align-self: baseline; }
+  :is(#cards, #mcards) .row .wb { grid-column: 3 / -1; }
+  :is(#cards, #mcards) .row .wb, :is(#cards, #mcards) .row .bt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :is(#cards, #mcards) .row .bt, :is(#cards, #mcards) .row .s2 { grid-column: 2 / 4; }
+  :is(#cards, #mcards) .row .rsc { grid-area: 1 / 4 / 4 / 5; margin-left: 4px; }
+  :is(#cards, #mcards) .row:not(.dim) .fav { grid-area: 1 / 5 / 4 / 6; }
+  :is(#cards, #mcards) .row .bt i { display: none; }
 }
-/* PC: 왼쪽 내 어종 라이브러리 + 가운데 피드 */
+.mcol { display: none; }
+/* PC 3열(D-79): 왼쪽 전체 목록 · 가운데 내 어종 목록 · 오른쪽 사이드바(뜨는 어종 타일 + 순위 패널). 두 목록을 접지 않고 나란히 */
 @media (min-width: 1024px) {
-  .dash { grid-template-columns: 360px minmax(0, 1fr); grid-template-areas: "lib trend" "lib panels"; grid-template-rows: auto 1fr; align-items: start; }
+  .dash { grid-template-columns: minmax(0, 42fr) minmax(0, 52fr) 320px; grid-template-areas: "lib mine trend" "lib mine panels"; grid-template-rows: auto 1fr; gap: 0 24px; align-items: start; }
   .lib { grid-area: lib; position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow-y: auto; overscroll-behavior: contain;
          background: var(--surface); border-radius: 20px; padding: 4px 18px 14px; scrollbar-width: thin; }
   .lib .row { margin: 0 -8px; padding: 7px 8px; }
   .lib a.row:hover { background: var(--surface-2); }
+  .mcol { display: block; grid-area: mine; }
+  .lib .notice { display: none; }   /* 로그인 안내는 가운데 열에 */
+  .mcol .notice { display: block; }
+  /* 왼쪽 목록은 늘 전체 — 전환 버튼 대신 제목만 */
+  .scope [data-scope="mine"] { display: none; }
+  .scope button { color: var(--text); cursor: default; }
   .lib .lib-head { margin-top: 18px; }
   .lib .sq { width: 46px; height: 46px; font-size: 15px; }
   #lq { background: var(--bg); }
   .trend { grid-area: trend; }
   .trend .sec-h { margin-top: 18px; }
-  .panels { grid-area: panels; }
-  .tile { width: 88px; } .art { height: 88px; border-radius: 16px; padding: 8px; justify-content: flex-start; }
-  .art .sc { font-size: 20px; } .tile .t { font-size: 13px; text-align: left; }
+  .panels { grid-area: panels; margin-top: 20px; }
+  /* 사이드바 폭에 다섯 개가 꽉 차게 */
+  .car { gap: 8px; }
+  .tile { flex: 1 1 0; min-width: 0; } .art { height: auto; aspect-ratio: 1; border-radius: 14px; padding: 6px; justify-content: flex-start; }
+  .art .sc { font-size: 16px; } .tile .t { font-size: 12px; text-align: left; }
 }
 /* 모바일: 순위 패널은 순위 탭으로 */
 @media (max-width: 759px) {
@@ -174,7 +183,7 @@
       <button type="button" class="chip tap" data-filter="{{ st }}">{{ t(st) }}</button>
       {% endfor %}
     </div>
-    <div id="cards" class="grp">
+    {% set rows_html %}
     {% for c in cards %}
       {% set cls = state_cls[c.state] %}
       {% set ic = fish_icon(c.species) %}{# 아이콘이 있으면 왼쪽은 아이콘, 점수는 오른쪽 끝으로(D-65) #}
@@ -200,7 +209,8 @@
       </a>
       {% endif %}
     {% endfor %}
-    </div>
+    {% endset %}
+    <div id="cards" class="grp">{{ rows_html }}</div>
     <p id="nofilter" class="sub" style="display:none; padding:16px 0;" data-st="{{ t('이 상태인 어종이 없어요') }}" data-q="{{ t('조건에 맞는 어종이 없어요.') }}"></p>
     {% if not scores_ready %}<p id="allwait" class="sub" style="display:none; padding:16px 0;">{{ t("활성도를 집계하는 중이에요. 잠시 후 새로고침해 주세요.") }}</p>{% endif %}
     {% set mine = cards | selectattr('species', 'in', favorites) | list if username else cards %}{# 로그인이면 내 어종 기준(D-71) #}
@@ -209,6 +219,15 @@
         {{ t("6시간 창에는 표본이 적습니다 —") }} <a href="?window=today" style="color:var(--accent);">{{ t("오늘로 넓혀보세요") }}</a>
       </p>
     {% endif %}
+    {% endif %}
+  </section>
+  <section class="lib mcol">
+    <div class="lib-head"><h2>{{ t("내 어종") }}</h2><span class="right"><a class="tap" href="/onboarding?window={{ window }}">{{ t("어종 관리") }}</a></span></div>
+    {% if not username %}
+    <p class="notice"><a href="/login">{{ t("로그인") }}</a>{{ t("하면 선호 어종만 모아볼 수 있어요.") }}</p>
+    {% elif cards %}
+    <div id="mcards" class="grp">{{ rows_html }}</div>
+    <p id="mnone" class="sub" style="display:none; padding:16px 0;">{{ t("즐겨찾기한 어종이 없어요") }}</p>
     {% endif %}
   </section>
   {% endif %}
@@ -221,7 +240,8 @@
 (() => {
   const scopes = [...document.querySelectorAll('[data-scope]')];
   const q = document.getElementById('lq');
-  let want = '', scope = scopes.length ? 'mine' : 'all';
+  const pc = matchMedia('(min-width: 1024px)');   // PC는 왼쪽이 늘 전체, 내 어종은 가운데 열(D-79)
+  let want = '', scope = scopes.length && !pc.matches ? 'mine' : 'all';
   const ready = {{ scores_ready | tojson }};   // 스토어가 차기 전엔 '전체'에 내 어종만 있어, 그 사이엔 집계 중으로 보여준다
   const apply = () => {
     scopes.forEach(b => b.classList.toggle('on', b.dataset.scope === scope));
@@ -238,7 +258,13 @@
     if (none) { none.style.display = shown || wait ? 'none' : 'block'; none.textContent = v ? none.dataset.q : none.dataset.st; }
     const allwait = document.getElementById('allwait');
     if (allwait) allwait.style.display = wait ? 'block' : 'none';
+    let mine = 0;
+    document.querySelectorAll('#mcards .row').forEach(r => { r.style.display = r.dataset.mine === '1' ? '' : 'none'; if (r.dataset.mine === '1') mine++; });
+    const mnone = document.getElementById('mnone');
+    if (mnone) mnone.style.display = mine ? 'none' : 'block';
   };
+  const mark = (sp, v) => document.querySelectorAll('.grp .row').forEach(r => { if (r.dataset.sp === sp) r.dataset.mine = v; });   // 두 목록의 같은 어종을 함께
+  if (scopes.length) pc.addEventListener('change', () => { scope = pc.matches ? 'all' : 'mine'; apply(); });
   document.querySelectorAll('[data-filter]').forEach(chip => chip.addEventListener('click', () => {
     want = chip.dataset.filter;
     document.querySelectorAll('[data-filter]').forEach(c => c.classList.toggle('on', c === chip));
@@ -257,7 +283,7 @@
   apply();
 
   // PC 줄 별(D-78): 누르면 상세로 가지 않고 즐겨찾기만 토글. 내 어종에서 빼면 그 줄은 목록에서 빠진다
-  document.getElementById('cards')?.addEventListener('click', async e => {
+  document.querySelector('.dash').addEventListener('click', async e => {
     const star = e.target.closest('.fav');
     if (!star) return;
     e.preventDefault();
@@ -265,10 +291,10 @@
     const on = r.dataset.mine === '1';
     const res = await fetch('/api/favorites/' + encodeURIComponent(r.dataset.sp), { method: on ? 'DELETE' : 'POST' });
     if (!res.ok) return;
-    r.dataset.mine = on ? '0' : '1';
+    mark(r.dataset.sp, on ? '0' : '1');
     star.classList.add('pop');
     setTimeout(() => star.classList.remove('pop'), 150);
-    if (on && scope === 'mine') setTimeout(apply, 250);
+    setTimeout(apply, on ? 250 : 0);
   });
 
   // 밀어서 즐겨찾기(D-75): 터치로 줄을 오른쪽→왼쪽으로 밀면 별 버튼이 열리고, 별을 누르면 즐겨찾기 토글. 로그인 사용자만
@@ -345,7 +371,7 @@
       const on = t.dataset.mine === '1';
       const res = await fetch('/api/favorites/' + encodeURIComponent(t.dataset.sp), { method: on ? 'DELETE' : 'POST' });
       if (!res.ok) return;
-      t.dataset.mine = layer.dataset.on = on ? '0' : '1';
+      mark(t.dataset.sp, layer.dataset.on = on ? '0' : '1');
       layer.classList.add('pop');
       setTimeout(() => layer.classList.remove('pop'), 150);
       if (on && scope === 'mine') {   // 내 어종에서 빼면 바뀐 별을 잠깐 보여준 뒤 줄이 왼쪽으로 빠져나가며 사라진다
