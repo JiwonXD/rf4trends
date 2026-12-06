@@ -1013,6 +1013,15 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1440·모바일 390에서 칩·맵·검색어를 둔 채 새 집계를 받아 그대로 이어지는지, 검색 칸 입력 중엔 새로고침되지 않는지 확인.
 - **파일**: rf4site/scoring.py, rf4site/app.py, rf4site/templates/_app_script.html, dashboard.html, ranks.html, species.html, tools/test_app.py
 
+`[기능추가]` **언어 8개로 확장 — 공식 게임 표기 사용(D-90)**
+
+- 日本語·Deutsch·Français·Polski를 추가해 한국어·English·简体中文·Русский와 함께 8개 언어 지원.
+- 어종 252종·수역 18곳·미끼 942개 이름을 게임 공식 기록 사이트 8곳의 표기로 맞춤. 기존 영·러·중 이름도 공식 표기로 교체.
+- 공식 미끼 이름이 없는 새 언어 칸은 영어로 표시.
+- 메뉴·안내 문구는 게임에 없는 사이트 문구라 직접 번역.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(언어 테스트를 8개 언어로 확장). 모바일 390·PC 1600에서 일·독·프·폴 화면 캡처.
+- **파일**: rf4site/i18n.py, rf4site/ui_translations.csv, rf4site/translations/, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경
