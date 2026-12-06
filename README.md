@@ -853,6 +853,15 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 390px 라이트·다크, PC 1440px 캡처로 확인.
 - **파일**: rf4site/app.py, rf4site/scoring.py, rf4site/templates/dashboard.html, tools/test_app.py
 
+### 12-06 · 6h/24h 선택 기억
+
+`[코드버그]` **6h/24h 선택이 유지되지 않던 문제 수정(D-73)**
+
+- 앱을 다시 열거나 마이페이지를 거쳐 오면 24h로 돌아가던 것을, 마지막에 고른 값을 쿠키로 기억하게 함.
+- 기기(브라우저)마다 따로 기억. 로그인하지 않아도 적용.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 6h를 고른 뒤 주소 없이 홈·순위·어종 목록을 열어도 6h가 유지되는지 테스트로 확인.
+- **파일**: rf4site/app.py, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경

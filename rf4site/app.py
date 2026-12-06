@@ -177,6 +177,25 @@ def norm_window(w):
     return w if w in scoring.WINDOWS else "today"
 
 
+WINDOW_COOKIE = "rf4_window"
+
+
+def pick_window(request, w):
+    """주소에 window가 없으면 마지막에 고른 시간창(쿠키)을 쓴다(D-73)."""
+    return norm_window(w or request.cookies.get(WINDOW_COOKIE))
+
+
+@app.middleware("http")
+async def remember_window(request: Request, call_next):
+    """?window=로 들어온 GET이면 그 값을 쿠키에 남긴다(D-73) — 앱을 다시 열거나 주소에 window가 없는 화면을 거쳐도 유지."""
+    resp = await call_next(request)
+    w = request.query_params.get("window")
+    if request.method == "GET" and w in scoring.WINDOWS and request.cookies.get(WINDOW_COOKIE) != w:
+        resp.set_cookie(WINDOW_COOKIE, w, max_age=365 * 24 * 60 * 60,
+                        httponly=True, secure=auth.COOKIE_SECURE, samesite="lax")
+    return resp
+
+
 def require_login(conn, request):
     """로그인 사용자 (uid, username) 반환, 없으면 None."""
     return auth.current_user(conn, request)
@@ -260,8 +279,8 @@ def _panel_context(conn, uid, window):
 
 
 @app.get("/")
-def dashboard(request: Request, window: str = "today"):
-    window = norm_window(window)
+def dashboard(request: Request, window: str | None = None):
+    window = pick_window(request, window)
     conn = db()
     try:
         # 비로그인 방문자도 구경 가능(D-58) — 선호 대신 전 어종 카드를 보여준다(D-59).
@@ -291,9 +310,9 @@ def dashboard(request: Request, window: str = "today"):
 
 
 @app.get("/ranks")
-def ranks_page(request: Request, window: str = "today"):
+def ranks_page(request: Request, window: str | None = None):
     """모바일 순위 탭 — PC 대시보드 아래쪽 패널들을 한 화면에 모은다."""
-    window = norm_window(window)
+    window = pick_window(request, window)
     conn = db()
     try:
         user = require_login(conn, request)
@@ -309,7 +328,7 @@ def ranks_page(request: Request, window: str = "today"):
 
 
 @app.get("/onboarding")
-def onboarding(request: Request, window: str = "today"):
+def onboarding(request: Request, window: str | None = None):
     conn = db()
     try:
         # 비로그인도 어종 목록은 볼 수 있다(D-58). 별표를 누르면 로그인으로 보낸다.
@@ -321,7 +340,7 @@ def onboarding(request: Request, window: str = "today"):
         return templates.TemplateResponse(request, "onboarding.html", {
             "species": species,
             "favorites": favorites,
-            "window": norm_window(window),
+            "window": pick_window(request, window),
             "first_visit": bool(user) and len(favorites) == 0,
             "username": username,
         })
@@ -330,8 +349,8 @@ def onboarding(request: Request, window: str = "today"):
 
 
 @app.get("/species/{name}")
-def species_page(request: Request, name: str, window: str = "today"):
-    window = norm_window(window)
+def species_page(request: Request, name: str, window: str | None = None):
+    window = pick_window(request, window)
     conn = db()
     try:
         # 비로그인도 상세는 볼 수 있다(D-58). 즐겨찾기 버튼은 로그인으로 보내고, 라벨 패널은 숨긴다.
@@ -585,7 +604,7 @@ def me_page(request: Request):
             "vapid_public_key": push.public_key(),
             "ok": ok,
             "err": err,
-            "window": "today",
+            "window": pick_window(request, None),
             "last_collected": last_collected(conn),
         })
         if flash:
@@ -619,7 +638,7 @@ def alerts_page(request: Request):
         rows = _alert_rows(conn, user[0])
         return templates.TemplateResponse(request, "alerts.html", {
             "rows": rows, "has_favorites": any(r[4] for r in rows),
-            "username": user[1], "window": "today", "last_collected": last_collected(conn),
+            "username": user[1], "window": pick_window(request, None), "last_collected": last_collected(conn),
         })
     finally:
         conn.close()
