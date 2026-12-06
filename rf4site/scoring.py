@@ -338,6 +338,7 @@ def score_species_at(conn, species, window="today", waterbody=None):
 # 있다(시간창이 datetime('now') 기준 롤링이고 hours_since_reset 피처도 시간 의존이지만,
 # 데이터 자체가 15분 주기로만 바뀌므로 이 정도 지연은 의도된 트레이드오프다).
 _store = {}
+stamp = ""   # 마지막 refresh_scores 시각(UTC). 열린 화면이 이 값이 바뀐 걸 보고 새로 불러온다(D-89)
 
 
 def refresh_scores(conn):
@@ -348,8 +349,9 @@ def refresh_scores(conn):
     species_list = [r[0] for r in conn.execute("SELECT species FROM species_master")]
     new_store = {window: {sp: score_species(conn, sp, window) for sp in species_list}
                  for window in WINDOWS}
-    global _store
+    global _store, stamp
     _store = new_store
+    stamp = _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
     return len(species_list)
 
 

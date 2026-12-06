@@ -58,6 +58,48 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
 
+  // 자동 새로고침(D-89): 서버가 새로 집계하면(15분 주기) 열린 화면을 다시 불러온다. 보고 있을 때만 1분마다,
+  // 다시 볼 때는 곧바로 묻는다. 입력 중·시트·검색·맵 메뉴·밀린 줄이 열려 있으면 다음 차례로 미룬다.
+  // [data-keep] 요소(거르기·검색·맵)의 상태와 스크롤은 새로 불러온 화면에 그대로 옮긴다.
+  var live = body.dataset.live;
+  if (live !== undefined) {
+    var key = function (el) { return el.id || JSON.stringify(el.dataset); };   // 맵 목록이 바뀌어도 같은 요소를 찾게 순서 대신 값으로
+    var kept = null;
+    try { kept = JSON.parse(sessionStorage.getItem('rf4-keep')); sessionStorage.removeItem('rf4-keep'); } catch (err) {}
+    if (kept && kept.p === location.pathname + location.search) {
+      document.querySelectorAll('[data-keep]').forEach(function (el) {
+        var k = key(el);
+        if (el.tagName === 'BUTTON') { if (kept.on.indexOf(k) >= 0 && !el.classList.contains('on')) el.click(); }
+        else if (kept.v[k] !== undefined && el.value !== kept.v[k]) {
+          el.value = kept.v[k];
+          el.dispatchEvent(new Event('input')); el.dispatchEvent(new Event('change'));
+        }
+      });
+      Object.keys(kept.s).forEach(function (id) { var el = document.getElementById(id); if (el) el.scrollTop = kept.s[id]; });
+      scrollTo(0, kept.y);
+    }
+    var busy = function () {
+      var a = document.activeElement;
+      return sheet || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector('.qopen, .row.lift, .wbsel.open');
+    };
+    var check = function () {
+      if (document.hidden) return;
+      fetch('/api/stamp', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+        if (d.stamp === live || busy()) return;
+        var keep = { p: location.pathname + location.search, y: scrollY, s: {}, v: {}, on: [] };
+        document.querySelectorAll('.grp[id]').forEach(function (el) { keep.s[el.id] = el.scrollTop; });
+        document.querySelectorAll('[data-keep]').forEach(function (el) {
+          if (el.tagName === 'BUTTON') { if (el.classList.contains('on')) keep.on.push(key(el)); }
+          else keep.v[key(el)] = el.value;
+        });
+        try { sessionStorage.setItem('rf4-keep', JSON.stringify(keep)); } catch (err) {}
+        location.reload();
+      }).catch(function () {});
+    };
+    setInterval(check, 60000);
+    document.addEventListener('visibilitychange', check);
+  }
+
   if (!app) return;
 
   // 방문 기록을 [상위 표식, 지금 화면] 두 칸으로 유지한다.

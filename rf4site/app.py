@@ -158,6 +158,7 @@ def fish_icon(species):
 
 
 templates.env.globals["fish_icon"] = fish_icon
+templates.env.globals["score_stamp"] = lambda: scoring.stamp
 # tojson 필터가 한글을 \uXXXX로 이스케이프하지 않고 그대로 출력하도록 (HTML 가독성)
 templates.env.policies["json.dumps_kwargs"] = {"ensure_ascii": False, "sort_keys": True}
 
@@ -222,6 +223,12 @@ def manifest():
 def service_worker():
     # 서비스워커는 자기 경로의 디렉터리까지만 맡으므로 사이트 전체를 위해 루트에서 서빙한다(D-61).
     return FileResponse(STATIC_DIR / "sw.js", media_type="text/javascript")
+
+
+@app.get("/api/stamp")
+def score_stamp():
+    """열린 화면이 1분마다 묻는 값(D-89) — 메모리 값 하나라 DB를 안 건드린다."""
+    return JSONResponse({"stamp": scoring.stamp}, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/fish/{name}.png")

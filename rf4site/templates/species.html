@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% block title %}{{ tr_name('species', name) }} {{ t("— RF4 트렌드") }}{% endblock %}
+{% block body_attrs %} data-live="{{ score_stamp() }}"{% endblock %}
 {% block tab %}detail{% endblock %}
 {% block nav_left %}<span class="nav-left"><a data-up class="nav-back tap" href="/?window={{ window }}" aria-label="{{ t('뒤로') }}"><svg class="i" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></a></span>{% endblock %}
 {% block head %}

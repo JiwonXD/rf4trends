@@ -1004,6 +1004,15 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1920 라이트·다크에서 펼침·선택·선택 후 펼침 캡처.
 - **파일**: rf4site/templates/dashboard.html
 
+`[기능추가]` **화면 자동 새로고침(D-89)**
+
+- 15분마다 새 집계가 끝나면 열어 둔 홈·순위·어종 상세가 스스로 다시 불러옴.
+- 보고 있을 때만 1분마다 확인하고, 탭이나 앱으로 돌아오면 바로 확인.
+- 내 어종/전체, 상태 칩, 맵, 검색어, 스크롤 위치는 그대로 이어짐.
+- 입력 중이거나 시트·검색·맵 메뉴·밀어 연 줄이 열려 있으면 다음 차례로 미룸.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1440·모바일 390에서 칩·맵·검색어를 둔 채 새 집계를 받아 그대로 이어지는지, 검색 칸 입력 중엔 새로고침되지 않는지 확인.
+- **파일**: rf4site/scoring.py, rf4site/app.py, rf4site/templates/_app_script.html, dashboard.html, ranks.html, species.html, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경
