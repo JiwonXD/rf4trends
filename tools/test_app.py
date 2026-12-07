@@ -236,6 +236,7 @@ check("대시보드 내 어종/전체 전환", 'data-scope="mine"' in r.text and
       and 'data-mine="0" href="/species/%EA%B8%89%EC%83%81%EC%8A%B9%EC%96%B4' in r.text
       and 'data-mine="1" href="/species/%EA%B2%80%EC%9D%80%20%EC%9E%89%EC%96%B4' in r.text)
 check("대시보드 줄에 밀어서 즐겨찾기용 어종명(D-74)", 'data-sp="검은 잉어"' in r.text)
+check("로그인 대시보드: 여러 개 선택 버튼·일괄 별", 'class="selbtn' in r.text and 'class="selfav' in r.text)
 # PC 줄 별(D-78): 로그인 대시보드 줄마다 별, 수역·미끼는 각자 칸으로, 셋째 줄은 트로피·일반 건수만
 check("대시보드 줄 즐겨찾기 별·수역/미끼 분리(D-78)", r.text.count('class="fav"') >= 2
       and '<span class="wb">곰 호수</span><span class="bt"><i> · </i>옥수수</span>' in r.text
@@ -309,6 +310,7 @@ check("비로그인 대시보드: 전 어종 카드 표시(D-59)", all(f"/specie
       for sp in ("검은 잉어", "타이멘", "무지개 송어", "붕어")) and "활성도를 집계하는 중이에요" not in r.text)
 check("비로그인 대시보드: 선호 모아보기 로그인 안내", "하면 선호 어종만 모아볼 수 있어요." in r.text)
 check("비로그인 대시보드: 줄 별 없음(D-78)", 'class="fav"' not in r.text)
+check("비로그인 대시보드: 여러 개 선택 버튼 없음", 'class="selbtn' not in r.text)
 # 자동 새로고침(D-89): 화면에 박힌 집계 시각과 /api/stamp가 같고, 다시 집계하면 새 값을 준다
 _st = _guest.get("/api/stamp")
 check("집계 시각 API: 화면 값과 같음·캐시 금지", _st.json()["stamp"] and f'data-live="{_st.json()["stamp"]}"' in r.text

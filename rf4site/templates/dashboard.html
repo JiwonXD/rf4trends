@@ -74,7 +74,7 @@
 :is(#cards, #mcards) .row.dim > *, :is(#cards, #mcards) .row.dim::before { opacity: .55; }
 :is(#cards, #mcards) .row.dim::after { opacity: .385; }
 /* PC 줄 재구성 + 즐겨찾기 별(D-78): 넓은 화면은 밀기 대신 줄 끝에 별을 그대로 둔다. 별은 지금 상태(노란 채운 별 = 즐겨찾기) */
-.row .fav { display: none; }
+.row .fav, .selbar { display: none; }
 @media (min-width: 760px) {
   .row .fav { display: grid; place-items: center; flex: none; width: 32px; height: 32px; margin: 0 -6px 0 -4px; border-radius: 50%; color: var(--faint); cursor: pointer; }
   .row .fav svg.i { width: 20px; height: 20px; transition: transform .15s cubic-bezier(.3, 1.6, .5, 1); }
@@ -82,6 +82,20 @@
   .row[data-mine="1"] .fav { color: var(--star); }
   .row[data-mine="1"] .fav svg.i { fill: currentColor; }
   .row .fav.pop svg.i { transform: scale(1.3); }
+  /* 여러 개 선택: 칩 줄 오른쪽 체크 → 선택 모드(줄 클릭·Shift·드래그로 고름), 별 = 고른 것 전부 추가/빼기 */
+  .selbar { display: flex; gap: 2px; margin-left: auto; }
+  .selbar button { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 0; background: none; color: var(--faint); cursor: pointer; }
+  .selbar svg.i { width: 21px; height: 21px; }
+  .selbar .selbtn { place-items: center end; margin-right: -8px; }   /* 체크는 별 바로 옆에 */
+  .selbar .selbtn[aria-pressed="true"] { color: var(--accent); }
+  .selbar .selfav { place-items: center end; }   /* 별은 맨 오른쪽, 줄 별과 같은 세로줄에 */
+  .selbar .selfav svg.i { width: 20px; height: 20px; transition: transform .15s cubic-bezier(.3, 1.6, .5, 1); }
+  .selbar .selfav.pop svg.i { transform: scale(1.3); }
+  .selbar .selfav:disabled { opacity: .4; cursor: default; }
+  .selbar .selfav[data-on="1"] { color: var(--star); }
+  .selbar .selfav[data-on="1"] svg.i { fill: currentColor; }
+  .lib.selecting #cards .row { user-select: none; }
+  .lib.selecting #cards .row.sel { background: color-mix(in srgb, var(--accent) 16%, transparent); }
   /* 줄은 이름·수역 / 미끼 / 트로피·일반 세 줄 — 상태는 점수 색이 보여주므로 배지는 뺀다 */
   :is(#cards, #mcards) .row .badge { display: none; }
   /* 첫 줄(이름·수역)은 점수·별 칸까지 끝까지 쓴다. 점수·별은 그대로 줄 가운데(세로로 첫 줄과 겹치지 않음) */
@@ -93,6 +107,12 @@
   :is(#cards, #mcards) .row .wb, :is(#cards, #mcards) .row .bt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :is(#cards, #mcards) .row .bt, :is(#cards, #mcards) .row .s2 { grid-column: 2 / 4; }
   :is(#cards, #mcards) .row .rsc { grid-area: 1 / 4 / 4 / 5; margin-left: 4px; }
+  /* 점수는 상태색 알약 — 배지를 뺀 대신 상태가 색 면적으로 한눈에 보이게 */
+  #cards .row .rsc { align-self: center; justify-self: end; min-width: 52px; padding: 4px 10px; border-radius: 999px; text-align: center; background: var(--s); color: var(--on-s); }
+  #cards .row .rsc:empty { visibility: hidden; }   /* 맵 필터에서 그 맵 비활성(점수 없음) */
+  /* 내 어종은 알약 대신 줄 왼쪽 상태색 막대 */
+  #mcards .row { position: relative; padding-left: 18px; }
+  #mcards .row::before { content: ''; position: absolute; left: 4px; top: 10px; bottom: 10px; width: 4px; border-radius: 2px; background: var(--s); }
   :is(#cards, #mcards) .row:not(.dim) .fav { grid-area: 1 / 5 / 4 / 6; }
   :is(#cards, #mcards) .row .bt i { display: none; }
 }
@@ -143,7 +163,7 @@
   #cards .row:not(.dim) .sq, #cards .row .rsc, #cards .row:not(.dim) .fav { grid-row: 1; }
   #cards .row .t, #cards .row .wb { align-self: center; }
   #cards .row .wb { grid-column: 3 / 4; }
-  #cards .rsc { font-size: 15px; }
+  #cards .rsc { font-size: 14px; min-width: 46px; padding: 2px 8px; }
 }
 /* 모바일: 순위 패널은 순위 탭으로 */
 @media (max-width: 759px) {
@@ -227,6 +247,7 @@
       {% for st in ['강한 활성', '활성', '탐색'] %}
       <button type="button" class="chip tap" data-keep data-filter="{{ st }}">{{ t(st) }}</button>
       {% endfor %}
+      {% if username %}<span class="selbar"><button type="button" class="selbtn tap" aria-pressed="false" aria-label="{{ t('여러 개 선택') }}"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9.5"/></svg></button><button type="button" class="selfav tap" disabled aria-label="{{ t('즐겨찾기') }}"><svg class="i" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.8.8-4.2 4.1 1 5.8L12 16.8l-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg></button></span>{% endif %}
     </div>
     {% set rows_html %}
     {% for c in cards %}
@@ -377,19 +398,88 @@
   apply();
 
   // PC 줄 별(D-78): 누르면 상세로 가지 않고 즐겨찾기만 토글. 내 어종에서 빼면 그 줄은 목록에서 빠진다
+  let last = null;   // 직전에 누른 별(Shift+클릭 범위의 시작)
   document.querySelector('.dash').addEventListener('click', async e => {
     const star = e.target.closest('.fav');
     if (!star) return;
     e.preventDefault();
     const r = star.closest('.row');
-    const on = r.dataset.mine === '1';
-    const res = await fetch('/api/favorites/' + encodeURIComponent(r.dataset.sp), { method: on ? 'DELETE' : 'POST' });
-    if (!res.ok) return;
-    mark(r.dataset.sp, on ? '0' : '1');
+    // Shift+클릭: 직전에 누른 별부터 이 별까지 보이는 줄을 직전 별과 같은 상태로(Gmail 체크박스식 범위)
+    const list = r.parentElement, rows = [...list.children].filter(x => x.classList.contains('row') && x.getClientRects().length);
+    const i = rows.indexOf(r), j = rows.indexOf(last && last.row);
+    const range = e.shiftKey && last && last.list === list && j >= 0 ? rows.slice(Math.min(i, j), Math.max(i, j) + 1) : [r];
+    const to = range.length > 1 ? last.to : r.dataset.mine === '1' ? '0' : '1';
+    last = { list, row: r, to };
+    const done = await Promise.all(range.filter(x => x.dataset.mine !== to).map(async x => {
+      const res = await fetch('/api/favorites/' + encodeURIComponent(x.dataset.sp), { method: to === '1' ? 'POST' : 'DELETE' });
+      if (res.ok) mark(x.dataset.sp, to);
+      return res.ok;
+    }));
+    if (!done.includes(true)) return;
     star.classList.add('pop');
     setTimeout(() => star.classList.remove('pop'), 150);
-    setTimeout(apply, on ? 250 : 0);
+    setTimeout(apply, to === '0' ? 250 : 0);
   });
+  // Shift+클릭이 줄 사이 글자를 선택하지 않게
+  document.querySelector('.dash').addEventListener('mousedown', e => { if (e.shiftKey && e.target.closest('.fav')) e.preventDefault(); });
+
+  // 여러 개 선택: 체크 버튼으로 선택 모드. 모드 안에선 줄 클릭 = 선택(상세로 안 감), Shift+클릭 = 범위, 드래그 = 쓸기(첫 줄의 반대로 맞춤).
+  // 별은 고른 게 전부 즐겨찾기면 채운 별(누르면 전부 빼기), 아니면 빈 별(누르면 전부 추가). Esc·체크 다시 누르면 끝
+  const selbtn = document.querySelector('.selbtn');
+  if (selbtn) {
+    const lib = selbtn.closest('.lib'), cards = document.getElementById('cards'), selfav = lib.querySelector('.selfav');
+    const vis = () => [...cards.querySelectorAll('.row')].filter(r => r.getClientRects().length);
+    const picked = () => vis().filter(r => r.classList.contains('sel'));
+    const sync = () => {
+      const p = picked();
+      selfav.disabled = !p.length;
+      selfav.dataset.on = p.length && p.every(r => r.dataset.mine === '1') ? '1' : '0';
+    };
+    const mode = on => {
+      lib.classList.toggle('selecting', on);
+      selbtn.setAttribute('aria-pressed', on);
+      if (!on) cards.querySelectorAll('.row.sel').forEach(r => r.classList.remove('sel'));
+      sync();
+    };
+    selbtn.addEventListener('click', () => { selbtn.blur(); mode(!lib.classList.contains('selecting')); });   // Shift를 누르면 포커스 테두리가 떠서
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && lib.classList.contains('selecting')) mode(false); });
+    let anchor = null, sweep = null;
+    cards.addEventListener('mousedown', e => {
+      const r = lib.classList.contains('selecting') && e.button === 0 && e.target.closest('.row');
+      if (!r) return;
+      e.preventDefault();   // 링크 끌기 대신
+      const rows = vis(), on = !r.classList.contains('sel');
+      if (e.shiftKey && anchor && rows.includes(anchor)) {
+        const i = rows.indexOf(anchor), j = rows.indexOf(r);
+        rows.slice(Math.min(i, j), Math.max(i, j) + 1).forEach(x => x.classList.toggle('sel', anchor.classList.contains('sel')));
+      } else {
+        r.classList.toggle('sel', on);
+        anchor = r;
+        sweep = { on, start: rows.indexOf(r), rows, was: new Map(rows.map(x => [x, x.classList.contains('sel')])) };
+      }
+      sync();
+    });
+    cards.addEventListener('mouseover', e => {
+      const r = sweep && e.target.closest('.row');
+      if (!r) return;
+      const k = sweep.rows.indexOf(r), lo = Math.min(sweep.start, k), hi = Math.max(sweep.start, k);
+      sweep.rows.forEach((x, n) => x.classList.toggle('sel', n >= lo && n <= hi ? sweep.on : sweep.was.get(x)));   // 되돌아가면 원래대로
+      sync();
+    });
+    document.addEventListener('mouseup', () => { sweep = null; });
+    cards.addEventListener('click', e => { if (lib.classList.contains('selecting') && e.target.closest('.row')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+    selfav.addEventListener('click', async () => {
+      const to = selfav.dataset.on === '1' ? '0' : '1';
+      await Promise.all(picked().filter(r => r.dataset.mine !== to).map(async r => {
+        const res = await fetch('/api/favorites/' + encodeURIComponent(r.dataset.sp), { method: to === '1' ? 'POST' : 'DELETE' });
+        if (res.ok) mark(r.dataset.sp, to);
+      }));
+      selfav.classList.add('pop');
+      setTimeout(() => selfav.classList.remove('pop'), 150);
+      apply();
+      sync();
+    });
+  }
 
   // 밀어서 즐겨찾기(D-75): 터치로 줄을 오른쪽→왼쪽으로 밀면 별 버튼이 열리고, 별을 누르면 즐겨찾기 토글. 로그인 사용자만
   const list = document.getElementById('cards');
