@@ -1047,6 +1047,21 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(by_water 검사 3개 추가). PC 1920에서 라도가 호수·굽이치는 개울 선택 캡처.
 - **파일**: rf4site/scoring.py, rf4site/templates/dashboard.html, tools/test_scoring.py, tools/test_auth.py
 
+`[변경]` **PC 홈 목록 활성도 단계 색 표시(D-94)**
+
+- 전체 목록 점수가 상태색 알약으로 바뀜(파랑 강한 활성, 노랑 활성).
+- 내 어종 목록은 줄 왼쪽에 상태색 세로 막대.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1920 라이트·다크 캡처.
+- **파일**: rf4site/templates/dashboard.html
+
+`[기능추가]` **PC 홈 즐겨찾기 여러 개 선택(D-95)**
+
+- 줄 별을 Shift+클릭하면 직전 별부터 그 사이가 한꺼번에 바뀜.
+- 칩 줄 오른쪽 체크를 누르면 선택 모드 — 줄 클릭·Shift+클릭·드래그로 고름.
+- 옆의 별을 누르면 고른 어종을 전부 추가하거나 전부 뺌.
+- **검증**: 네 스위트 통과(선택 버튼 표시 검사 2개 추가). 브라우저로 클릭·Shift 범위·드래그·전부 추가/빼기·Esc·일반 클릭 이동 확인.
+- **파일**: rf4site/templates/dashboard.html, rf4site/ui_translations.csv, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경
