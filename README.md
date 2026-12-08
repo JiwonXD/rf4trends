@@ -1062,6 +1062,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: 네 스위트 통과(선택 버튼 표시 검사 2개 추가). 브라우저로 클릭·Shift 범위·드래그·전부 추가/빼기·Esc·일반 클릭 이동 확인.
 - **파일**: rf4site/templates/dashboard.html, rf4site/ui_translations.csv, tools/test_app.py
 
+`[기능추가]` **PC 홈 내 어종 맵별 토글 알약(D-96)**
+
+- 내 어종 제목 옆에 내 어종에 있는 맵마다 알약이 생김.
+- 여러 개를 켤 수 있고, 켠 맵의 어종만 보임. 다 끄면 전부.
+- 알약은 제목 오른쪽 영역 안에서 왼쪽부터 채우고, 이름이 길면 다음 줄로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1600 라이트·다크·독일어·영어 캡처.
+- **파일**: rf4site/templates/dashboard.html
+
 ---
 
 ## 부록 — 운영 환경
