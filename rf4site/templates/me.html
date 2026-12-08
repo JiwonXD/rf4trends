@@ -112,7 +112,7 @@ a.cell::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 
     {{ switch('a-device', '', false) }}
   </div>
   {# 활성도 알림이 보는 시간창·기본 기준점수(D-107) #}
-  <div class="cell" id="ap-win"><span class="k">{{ t("활성도 점수 기준") }}</span>
+  <div class="cell" id="ap-win"><span class="k">{{ "활성도 점수 기준" if lang == "ko" else t("활성도 알림 시간창") }}</span>{# 같은 한국어를 홈 부제가 다른 뜻으로 번역해 키를 따로 둔다 #}
     <nav class="seg"><a class="tap{{ ' on' if alert_prefs[0] == '6h' }}" data-w="6h">6h</a><a class="tap{{ ' on' if alert_prefs[0] == 'today' }}" data-w="today">24h</a></nav></div>
   <div class="cell" id="ap-th"><span class="k">{{ t("기본 기준점수") }}</span>
     <span class="a-th"><input type="number" min="1" max="100" step="1" aria-label="{{ t('기본 기준점수') }}" value="{{ '%g' % alert_prefs[1] }}">{{ t("점 이상") }}<button type="button" class="a-ok tap" disabled>{{ t("확인") }}</button></span></div>
