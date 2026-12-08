@@ -189,6 +189,7 @@ MAX_CONSECUTIVE_FAILURES = 5  # 연속 실패가 이만큼 쌓이면 사이클 �
 
 
 def collect(conn):
+    """공식 주간기록 30개 게시판을 수집한다. 403/429(차단 신호)로 멈췄으면 True(D-106 — 수집 루프가 길게 쉰다)."""
     # first_seen은 UTC로 저장한다. scoring.py의 시간창 필터가 SQLite datetime('now')(UTC)를
     # 쓰므로, 저장도 UTC여야 시간대가 일치한다. (로컬시계로 저장하면 KST-UTC 9시간 차로
     # 시간창 필터가 무력화돼 짧은 창과 긴 창이 같아지는 버그가 생긴다. D-29)
@@ -206,11 +207,11 @@ def collect(conn):
             url = f"{BASE}/{cat}/weekly/region/{region}/"
             try:
                 resp = requests.get(url, headers=HEADERS, timeout=30)
-                # 403/429는 차단 신호 → 이번 사이클 즉시 중단, 다음 주기에 재시도
+                # 403/429는 차단 신호 → 이번 사이클 즉시 중단, 수집 루프가 길게 쉬었다 재시도(D-106)
                 if resp.status_code in (403, 429):
                     print(f"[중단] {cat}/{region}: HTTP {resp.status_code} 수신. "
                           f"차단 방지를 위해 이번 사이클을 종료합니다.")
-                    return
+                    return True
                 resp.raise_for_status()
                 consecutive_failures = 0
             except requests.RequestException as e:

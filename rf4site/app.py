@@ -4,6 +4,7 @@
 
 import csv
 import os
+import random
 import sqlite3
 import threading
 from contextlib import asynccontextmanager
@@ -24,7 +25,9 @@ STATIC_DIR = BASE_DIR / "static"
 # TWA(플레이스토어 앱) 패키지명 — Bubblewrap 기본값(도메인 역순 + .twa). 앱을 이 이름으로 만들어야
 # /.well-known/assetlinks.json이 사이트와 앱을 연결한다(D-61).
 TWA_PACKAGE = "com.rf4trends.twa"
-COLLECT_INTERVAL_MIN = 15
+COLLECT_INTERVAL_MIN = 10
+COLLECT_JITTER_MIN = 1               # 실제 대기는 9~11분 사이 무작위 — 정확히 같은 간격으로 두드리지 않게(D-106)
+BLOCK_BACKOFF_MIN = (30, 60, 120)    # 403/429로 막히면 연속 횟수만큼 30분 → 60분 → 2시간(이후 계속 2시간) 쉰다
 # /me의 1회성 안내 메시지 쿠키(D-52) — 쿼리 파라미터 반사(임의 문구 주입) 대신 짧게 사는 쿠키로 전달.
 FLASH_COOKIE = "rf4_flash"
 FLASH_MAX_AGE = 60
@@ -62,13 +65,14 @@ def _load_species_master(conn):
 
 
 def _collect_loop(stop_event):
-    """백그라운드 수집 루프 — 15분 주기. 서버와 같은 프로세스에서 상시 구동.
+    """백그라운드 수집 루프 — 10분 주기(9~11분 무작위). 서버와 같은 프로세스에서 상시 구동.
     하루에 한 번(자정 이후 첫 사이클) 7일 초과 데이터를 아카이브하고 정리한다."""
     last_prune_day = None
     # 기동 직후엔 첫 수집(30개 게시판, 수 분)이 끝나야 스토어가 차서, 그동안 화면이 집계 중으로만 보였다.
     # 수집 전에 이미 쌓인 데이터로 한 번 먼저 계산해 둔다. 이 점수는 첫 사이클 푸시 비교엔 쓰지 않는다 —
     # 꺼져 있던 동안의 기록이 첫 수집에 한꺼번에 들어오므로 재시작 직후엔 비교를 건너뛰는 D-61 동작 유지.
     boot = True
+    blocks = 0   # 연속으로 403/429에 막힌 사이클 수. 막히지 않은 사이클이 한 번 돌면 0으로(D-106)
     conn = sqlite3.connect(DB_PATH, timeout=30)
     try:
         print(f"[점수 사전계산] 기동 시 {scoring.refresh_scores(conn)}종 완료")
@@ -85,7 +89,7 @@ def _collect_loop(stop_event):
             # 이번 사이클에 새로 들어온 기록을 가려내는 기준(푸시 알림, D-61). first_seen과 같은 UTC·공백 포맷.
             cycle_start = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
             try:
-                collector.collect(conn)
+                blocks = blocks + 1 if collector.collect(conn) else 0
                 unknown = [r[0] for r in conn.execute(
                     "SELECT DISTINCT species FROM catches WHERE species NOT IN (SELECT species FROM species_master)")]
                 if unknown:
@@ -133,8 +137,13 @@ def _collect_loop(stop_event):
             except Exception as e:
                 print(f"[정리 실패] {e}")
 
-        # 15분 대기하되, 종료 신호가 오면 즉시 빠져나옴
-        stop_event.wait(COLLECT_INTERVAL_MIN * 60)
+        # 9~11분 대기(막혔으면 더 길게)하되, 종료 신호가 오면 즉시 빠져나옴
+        if blocks:
+            wait_min = BLOCK_BACKOFF_MIN[min(blocks, len(BLOCK_BACKOFF_MIN)) - 1]
+            print(f"[차단 대기] 연속 {blocks}회 막힘 — {wait_min}분 쉬고 다시 시도")
+        else:
+            wait_min = random.uniform(COLLECT_INTERVAL_MIN - COLLECT_JITTER_MIN, COLLECT_INTERVAL_MIN + COLLECT_JITTER_MIN)
+        stop_event.wait(wait_min * 60)
 
 
 @asynccontextmanager

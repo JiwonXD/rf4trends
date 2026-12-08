@@ -1137,6 +1137,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 라이트·다크 캡처(단계별 샘플 줄).
 - **파일**: rf4site/templates/dashboard.html
 
+`[개선]` **수집 주기 10분 + 무작위 간격 + 차단 시 길게 쉬기(D-106)**
+
+- 공식 주간기록을 15분이 아니라 9~11분 사이 무작위 간격으로 수집함.
+- 공식 사이트가 403/429로 막으면 30분 → 60분 → 2시간 쉬고, 정상 수집이 한 번 되면 원래 간격으로.
+- 같은 판정 재제보가 갱신으로 묶이는 시간도 10분으로, 홈 안내문도 '10분 주기'로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 수집 루프를 가짜 수집 결과로 돌려 대기가 30·60·120·120분, 정상 후 9~11분, 다시 막히면 30분임을 확인.
+- **파일**: rf4site/app.py, rf4site/collector.py, rf4site/labels.py, rf4site/ui_translations.csv, rf4site/templates/dashboard.html, rf4site/templates/_app_script.html, rf4site/scoring.py, rf4site/push.py, rf4site/static/sw.js, tools/test_labels.py
+
 ---
 
 ## 부록 — 운영 환경
