@@ -487,13 +487,17 @@
     document.addEventListener('mouseup', () => { sweep = null; });
     cards.addEventListener('click', e => { if (lib.classList.contains('selecting') && e.target.closest('.row')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
     selfav.addEventListener('click', async () => {
-      const to = selfav.dataset.on === '1' ? '0' : '1';
-      await Promise.all(picked().filter(r => r.dataset.mine !== to).map(async r => {
-        const res = await fetch('/api/favorites/' + encodeURIComponent(r.dataset.sp), { method: to === '1' ? 'POST' : 'DELETE' });
-        if (res.ok) mark(r.dataset.sp, to);
-      }));
+      // 화면 먼저 바꾸고(D-97) 서버 요청은 뒤에서. 실패한 어종만 원래대로 되돌림
+      const to = selfav.dataset.on === '1' ? '0' : '1', back = to === '1' ? '0' : '1';
+      const sps = picked().filter(r => r.dataset.mine !== to).map(r => r.dataset.sp);
+      sps.forEach(sp => mark(sp, to));
       selfav.classList.add('pop');
       setTimeout(() => selfav.classList.remove('pop'), 150);
+      apply();
+      sync();
+      const ok = await Promise.all(sps.map(sp => fetch('/api/favorites/' + encodeURIComponent(sp), { method: to === '1' ? 'POST' : 'DELETE' }).then(res => res.ok, () => false)));
+      if (ok.every(Boolean)) return;
+      sps.forEach((sp, n) => { if (!ok[n]) mark(sp, back); });
       apply();
       sync();
     });
