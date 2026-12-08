@@ -1192,6 +1192,13 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 브라우저에서 팝업을 열 때 이미지 요청 4개만 나가고 넘길 땐 요청이 없는 것, PC 한국어·모바일 독일어 화면 확인. 브라우저 언어별 화면 언어 테스트 추가.
 - **파일**: rf4site/templates/_tour.html, rf4site/templates/_tour_draw.html, rf4site/templates/dashboard.html, rf4site/app.py, rf4site/i18n.py, rf4site/static/tour/, tools/tour_bake.js, tools/test_app.py
 
+`[기능추가]` **첫 방문 소개 앱 설치 안내 + X 중복 수정(D-113)**
+
+- 모바일 소개 화면에 닫기 버튼(X)이 두 개 보이던 것 수정.
+- 마지막 페이지에 앱 설치 안내 추가(안드로이드: Play 스토어에서 설치 / 아이폰: Safari 공유 → 홈 화면에 추가, PC에도 같은 안내).
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC·모바일 실제 팝업 화면 확인, 이미지 요청은 열 때 5개뿐.
+- **파일**: rf4site/templates/_tour.html, rf4site/templates/_tour_draw.html, rf4site/static/tour/, rf4site/ui_translations.csv, tools/tour_bake.js
+
 ---
 
 ## 부록 — 운영 환경

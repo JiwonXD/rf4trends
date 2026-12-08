@@ -6,6 +6,7 @@
   {'img': 'species', 'h': t('어종 상세'), 'p': t('미끼·맵·트로피 기록을 눌러 서로 걸러 보기')},
   {'img': 'me', 'h': t('마이페이지'), 'mh': t('내 정보'), 'p': t('리더보드 노출과 푸시 알림 설정')},
   {'img': 'alerts', 'h': t('어종별 알림'), 'p': t('트로피·레어 기록과 활성도 기준 푸시 알림')},
+  {'img': 'app', 'h': t('모바일 앱'), 'mh': t('앱으로 설치'), 'p': t('안드로이드: Play 스토어에서 RF4 트렌드 설치') ~ '\n' ~ t('아이폰: Safari 공유 → 홈 화면에 추가')},
 ] %}
 <style>
 .tour { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--scrim); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
@@ -17,7 +18,7 @@
 .tour-stage img.on { visibility: visible; }
 .tour-text { padding: 20px 28px 0; }
 .tour-text h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
-.tour-text p { margin-top: 4px; font-size: 15px; color: var(--muted); }
+.tour-text p { margin-top: 4px; font-size: 15px; color: var(--muted); white-space: pre-line; }
 .tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 28px 22px; }
 .tour-foot .btn { min-width: 96px; min-height: 44px; font-size: 15px; }
 .tour-foot .btn.prev:disabled { visibility: hidden; }
@@ -57,7 +58,7 @@ body.tour-open { overflow: hidden; }
   const root = document.documentElement;
   const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
   const pages = PAGES.map(p => ({ ...p, h: (!pc && p.mh) || p.h }));
-  // 4장을 처음에 한꺼번에 받아 두고, 넘길 때는 보이는 것만 바꾼다(넘길 때 로딩 없음)
+  // 전부 처음에 한꺼번에 받아 두고, 넘길 때는 보이는 것만 바꾼다(넘길 때 로딩 없음)
   const imgs = [...stage.children];
   imgs.forEach(im => { im.src = `/static/tour/{{ lang }}/${im.dataset.img}-${pc ? 'pc' : 'm'}-${dark ? 'dark' : 'light'}.webp`; });
   const dots = tour.querySelector('.tour-dots');
