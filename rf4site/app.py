@@ -381,6 +381,7 @@ def onboarding(request: Request, window: str | None = None, mode: str | None = N
             "first_visit": bool(user) and len(favorites) == 0,
             "username": username,
             "alert_rows": _alert_rows(conn, uid) if user and push.enabled() else None,   # 알림 모드(D-83)
+            "alert_default": push.get_prefs(conn, uid)[1] if user else push.DEFAULT_THRESHOLD,   # D-107
             "mode": mode,
         })
     finally:
@@ -417,6 +418,7 @@ def species_page(request: Request, name: str, window: str | None = None):
             "alert_rare": bool(alert and alert[0]),
             "alert_threshold": alert[1] if alert else None,
             "alert_trophy": bool(alert and alert[2]),
+            "alert_default": push.get_prefs(conn, uid)[1] if user else push.DEFAULT_THRESHOLD,   # D-107
             "last_collected": last_collected(conn),
             "username": username,
             # 라벨 버튼 노출 여부. 현재는 모든 로그인 유저 허용(비로그인은 숨김).
@@ -513,6 +515,29 @@ def set_alert(request: Request, name: str, setting: dict = Body(...)):
                ON CONFLICT(user_id, species) DO UPDATE SET rare = excluded.rare, trophy = excluded.trophy,
                threshold = excluded.threshold""",
             (user[0], name, 1 if setting.get("rare") else 0, 1 if setting.get("trophy") else 0, threshold))
+        conn.commit()
+        return JSONResponse({"ok": True})
+    finally:
+        conn.close()
+
+
+@app.post("/api/alert-prefs")
+def set_alert_prefs(request: Request, prefs: dict = Body(...)):
+    """활성도 알림 시간창·기본 기준점수(D-107). prefs: {window: '6h'|'today'} 또는 {threshold: 1~100} — 보낸 것만 바꾼다."""
+    conn = db()
+    try:
+        user = require_login(conn, request)
+        if not user:
+            return JSONResponse({"ok": False, "error": i18n.translate("로그인 필요", i18n.language(request))}, status_code=401)
+        window, threshold = push.get_prefs(conn, user[0])
+        window = prefs.get("window", window)
+        threshold = prefs.get("threshold", threshold)
+        if window not in scoring.WINDOWS:
+            return JSONResponse({"ok": False}, status_code=400)
+        if not (isinstance(threshold, (int, float)) and 1 <= threshold <= 100):
+            return JSONResponse({"ok": False, "error": i18n.translate("활성도 기준은 1~100 사이로 입력해 주세요.", i18n.language(request))}, status_code=400)
+        conn.execute("INSERT OR REPLACE INTO alert_prefs (user_id, window, threshold) VALUES (?, ?, ?)",
+                     (user[0], window, threshold))
         conn.commit()
         return JSONResponse({"ok": True})
     finally:
@@ -664,6 +689,7 @@ def me_page(request: Request):
             "nickname": profile["nickname"],
             "leaderboard_visible": profile["leaderboard_visible"],
             "vapid_public_key": push.public_key(),
+            "alert_prefs": push.get_prefs(conn, uid),   # 활성도 알림 6h/24h·기본 기준점수(D-107)
             "ok": ok,
             "err": err,
             "window": pick_window(request, None),

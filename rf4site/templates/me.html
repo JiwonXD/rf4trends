@@ -32,6 +32,11 @@ button.cell.link { padding: 6px 16px; }
 button.cell.out { color: var(--err); }
 a.cell::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 0 auto; border: solid var(--faint); border-width: 2px 2px 0 0; transform: rotate(45deg); opacity: .7; }
 .cell.tap:active, button.cell:active { transform: none; opacity: 1; background: var(--press, var(--surface-2)); }
+.cell .seg { margin-left: auto; }
+.cell .a-th { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
+.cell .a-th input { flex: none; width: 52px; height: 32px; padding: 0 4px; font-size: 15px; font-weight: 700; text-align: center; background: var(--surface-2); border-radius: 8px; }
+.cell .a-ok { height: 32px; padding: 0 10px; margin-left: 2px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 700; background: var(--accent); color: var(--on-accent); cursor: pointer; }
+.cell .a-ok:disabled { background: var(--surface-2); color: var(--faint); cursor: default; }
 .flash { font-size: 14px; padding: 11px 14px; border-radius: 12px; margin-bottom: 14px; font-weight: 600; }
 .flash.ok { background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); }
 .flash.err { background: color-mix(in srgb, var(--err) 14%, transparent); color: var(--err); }
@@ -106,9 +111,37 @@ a.cell::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 
     <span class="k">{{ t("이 기기에서 알림 받기") }}</span>
     {{ switch('a-device', '', false) }}
   </div>
+  {# 활성도 알림이 보는 시간창·기본 기준점수(D-107) #}
+  <div class="cell" id="ap-win"><span class="k">{{ "활성도 점수 기준" if lang == "ko" else t("활성도 알림 시간창") }}</span>{# 같은 한국어를 홈 부제가 다른 뜻으로 번역해 키를 따로 둔다 #}
+    <nav class="seg"><a class="tap{{ ' on' if alert_prefs[0] == '6h' }}" data-w="6h">6h</a><a class="tap{{ ' on' if alert_prefs[0] == 'today' }}" data-w="today">24h</a></nav></div>
+  <div class="cell" id="ap-th"><span class="k">{{ t("기본 기준점수") }}</span>
+    <span class="a-th"><input type="number" min="1" max="100" step="1" aria-label="{{ t('기본 기준점수') }}" value="{{ '%g' % alert_prefs[1] }}">{{ t("점 이상") }}<button type="button" class="a-ok tap" disabled>{{ t("확인") }}</button></span></div>
   <a class="cell tap" href="/onboarding?mode=alert"><span class="k">{{ t("어종별 알림 설정") }}</span></a>
 </div>
 <p class="grp-f" id="push-msg"></p>
+<script>
+// 활성도 알림 시간창·기본 기준점수 저장(D-107)
+(() => {
+  const msg = document.getElementById('push-msg');
+  const save = async (body) => {
+    const res = await fetch('/api/alert-prefs', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const data = await res.json().catch(() => ({}));
+    msg.textContent = res.ok ? '' : (data.error || {{ t("저장에 실패했습니다.") | tojson }});
+    return res.ok;
+  };
+  const segs = document.querySelectorAll('#ap-win .seg a');
+  segs.forEach((a) => a.addEventListener('click', async () => {
+    if (a.classList.contains('on')) return;
+    if (await save({window: a.dataset.w})) segs.forEach((x) => x.classList.toggle('on', x === a));
+  }));
+  const num = document.querySelector('#ap-th input'), ok = document.querySelector('#ap-th .a-ok');
+  let saved = num.value;
+  const saveTh = async () => { if (await save({threshold: Number(num.value)})) { saved = num.value; ok.disabled = true; } };
+  num.addEventListener('input', () => { ok.disabled = num.value === saved; });
+  num.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveTh(); } });
+  ok.addEventListener('click', saveTh);
+})();
+</script>
 <script>
 // 이 기기의 푸시 구독 켜기/끄기(D-61). 구독은 기기(브라우저)마다 따로다.
 (async () => {

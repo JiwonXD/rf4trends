@@ -230,7 +230,7 @@ def delete_user(conn, user_id, password):
     if not row or not _verify_pw(password, row[0]):
         return False, "현재 비밀번호가 올바르지 않습니다."
     conn.execute("UPDATE labels SET user_id = 0 WHERE user_id = ?", (user_id,))
-    for table in ("favorites", "push_subscriptions", "alert_settings"):
+    for table in ("favorites", "push_subscriptions", "alert_settings", "alert_prefs"):
         conn.execute(f"DELETE FROM {table} WHERE user_id = ?", (user_id,))
     conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
     conn.commit()
