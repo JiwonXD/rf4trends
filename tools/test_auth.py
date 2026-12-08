@@ -192,7 +192,7 @@ row = mconn.execute("SELECT nickname, leaderboard_visible, session_version FROM 
 check("마이그레이션: nickname NULL 유지(백필 안 함)", row[0] is None)
 check("마이그레이션: leaderboard_visible 기본값 1", row[1] == 1)
 check("마이그레이션: session_version 컬럼 자동 추가 + 기본값 0", row[2] == 0)
-check("마이그레이션: 기존 유저는 소개를 본 것으로(D-110)", not auth.tour_pending(mconn, mconn.execute("SELECT id FROM users WHERE username='olduser'").fetchone()[0]))
+check("마이그레이션: 기존 유저도 소개를 한 번 봄(D-110)", auth.tour_pending(mconn, mconn.execute("SELECT id FROM users WHERE username='olduser'").fetchone()[0]))
 mconn.close()
 os.remove("rf4_migrate.db")
 
