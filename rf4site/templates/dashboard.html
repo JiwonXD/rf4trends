@@ -327,9 +327,9 @@
   const pc = matchMedia('(min-width: 1024px)');   // PC는 왼쪽이 늘 전체, 내 어종은 가운데 열(D-79)
   let want = '', wb = '', scope = scopes.length && !pc.matches ? 'mine' : 'all';
   const mwb = document.querySelector('.mwb'), mon = new Set();   // 내 어종 맵 토글(D-96): 켠 맵들
-  {% set morder = ['모기 호수', '엘크 호수', '굽이치는 개울', '올드 버그 호수', '벨라야 강', '쿠오리 호수', '곰 호수', '볼호프 강', '세베르스키 도네츠 강', '수라 강', '라도가 호수', '엠버 호수', '라도가 군도', '악투바 강', '카퍼 호수', '니즈냐야 퉁구스카 강', '야마 강', '노르웨이 해'] %}const MKO = {{ morder | tojson }}, MORDER = [{% for w in morder %}{{ tr_name('waterbodies', w) | tojson }}, {% endfor %}];   // 인게임 맵 순서(D-99)
+  {% set morder = ['모기 호수', '엘크 호수', '굽이치는 개울', '올드 버그 호수', '벨라야 강', '쿠오리 호수', '곰 호수', '볼호프 강', '세베르스키 도네츠 강', '수라 강', '라도가 호수', '엠버 호수', '라도가 군도', '악투바 강', '카퍼 호수', '니즈냐야 퉁구스카 강', '야마 강', '노르웨이 해'] %}const MKO = {{ morder | tojson }};   // 인게임 맵 순서(D-99)
+  {% set wn = namespace(d={}) %}{% for c in cards or [] %}{% for w in (c.by_water or {}) %}{% set _ = wn.d.update({w: tr_name('waterbodies', w)}) %}{% endfor %}{% endfor %}const WBN = {{ wn.d | tojson }};   // 맵 원문 이름 → 화면 이름
   // 사용자가 알약을 끌어 바꾼 순서(D-100): 이 브라우저에 맵 원문 이름으로 저장(언어를 바꿔도 유지). 없으면 인게임 순서
-  const mkey = m => { const i = MORDER.indexOf(m); return i < 0 ? m : MKO[i]; };
   let msaved = JSON.parse(localStorage.getItem('mwbOrder') || '[]');
   if (mwb) mwb.addEventListener('dragover', e => {   // 끄는 동안 놓일 자리로 바로 옮겨 보여준다
     const d = mwb.drag, t = e.target.closest('.chip');
@@ -352,7 +352,38 @@
     fold(localStorage.getItem('libFold') === '1');
     lfold.addEventListener('click', () => { const on = !dash.classList.contains('lfolded'); fold(on); localStorage.setItem('libFold', on ? '1' : '0'); });
   }
-  const mrank = m => { const k = msaved.indexOf(mkey(m)); if (k >= 0) return k; const i = MORDER.indexOf(m); return msaved.length + (i < 0 ? MORDER.length : i); };
+  const mrank = k => { const j = msaved.indexOf(k); if (j >= 0) return j; const i = MKO.indexOf(k); return msaved.length + (i < 0 ? MKO.length : i); };
+  const T = { st: {{ {'강한 활성': t('강한 활성'), '활성': t('활성'), '탐색': t('탐색'), '비활성': t('비활성')} | tojson }},
+              tro: {{ t("트로피") | tojson }}, gun: {{ t("건") | tojson }}, rare: {{ t("(레어") | tojson }}, nor: {{ t("· 일반") | tojson }} };
+  const paint = (r, d, name) => {   // 줄을 한 맵의 점수·상태·미끼·건수로 바꿔 그린다(전체 맵 필터·내 어종 맵 알약 공용)
+    const [score, state, cls, bait, tro, rare, nor] = d;
+    r.dataset.state = state;
+    r.dataset.sc = score;
+    r.dataset.off = state === '비활성' ? '1' : '0';
+    if (r.classList.contains('dim')) return;   // 대표값부터 비활성인 줄은 그대로(비활성 모양)
+    r.className = r.className.replace(/st-\w+/, 'st-' + cls);
+    r.classList.toggle('dim', state === '비활성');   // 그 맵에선 비활성 — '모든 맵'의 비활성 줄처럼 흐리게, 점수 없이
+    const sc = r.querySelector('.rsc') || r.querySelector('.sq.num');
+    if (sc) sc.textContent = state === '비활성' ? (sc.classList.contains('rsc') ? '' : '–') : score;
+    r.querySelector('.badge').textContent = T.st[state];
+    r.querySelector('.wb').textContent = name;
+    const bt = r.querySelector('.bt');
+    if (bt) { bt.lastChild.textContent = bait; bt.hidden = !bait; }
+    r.querySelector('.s2').textContent = `${T.tro} ${tro}${T.gun}${rare ? ` ${T.rare} ${rare})` : ''} ${T.nor} ${nor}${T.gun}`;
+  };
+  // 내 어종 맵 알약(D-102): 켠 맵에 사는 내 어종 전부를 그 맵 값으로(여러 개 켜면 그중 가장 좋은 맵). 활성 먼저 점수순, 다 끄면 원래대로
+  const mlist = document.getElementById('mcards'), mall = mlist ? [...mlist.querySelectorAll('.row')] : [];
+  const mkeep = mall.map(r => ({ html: r.innerHTML, cls: r.className, state: r.dataset.state }));
+  const mpaint = () => {
+    mall.forEach((r, i) => {
+      r.innerHTML = mkeep[i].html; r.className = mkeep[i].cls; r.dataset.state = mkeep[i].state;
+      const all = JSON.parse(r.dataset.wb || '{}');
+      const k = [...mon].filter(x => all[x]).sort((a, b) => ((all[a][1] === '비활성') - (all[b][1] === '비활성')) || ((all[b][0] || 0) - (all[a][0] || 0)))[0];
+      r.dataset.inwb = k ? '1' : '0';
+      if (k) paint(r, all[k], WBN[k] || k);
+    });
+    (mon.size ? [...mall].sort((a, b) => (b.dataset.inwb - a.dataset.inwb) || (a.dataset.off - b.dataset.off) || (b.dataset.sc - a.dataset.sc)) : mall).forEach(r => mlist.appendChild(r));
+  };
   const ready = {{ scores_ready | tojson }};   // 스토어가 차기 전엔 '전체'에 내 어종만 있어, 그 사이엔 집계 중으로 보여준다
   const apply = () => {
     scopes.forEach(b => b.classList.toggle('on', b.dataset.scope === scope));
@@ -370,21 +401,23 @@
     const allwait = document.getElementById('allwait');
     if (allwait) allwait.style.display = wait ? 'block' : 'none';
     let mine = 0;
-    const mrows = [...document.querySelectorAll('#mcards .row')], mw = r => (r.querySelector('.wb') || {}).textContent || '';
-    if (mwb) {   // 맵 알약은 지금 내 어종에 있는 맵만, 사용자가 끌어 정한 순서 → 인게임 순서(즐겨찾기가 바뀌어도 자리가 뒤섞이지 않게). 목록에 없는 새 맵은 뒤에 이름순
-      const maps = [...new Set(mrows.filter(r => r.dataset.mine === '1').map(mw).filter(Boolean))].sort((a, b) => mrank(a) - mrank(b) || a.localeCompare(b));
-      mon.forEach(m => { if (!maps.includes(m)) mon.delete(m); });
+    if (mwb) {   // 맵 알약은 내 어종이 사는 맵 전부(서식 수역 포함), 사용자가 끌어 정한 순서 → 인게임 순서(즐겨찾기가 바뀌어도 자리가 뒤섞이지 않게). 목록에 없는 새 맵은 뒤에 이름순
+      const maps = [...new Set(mall.filter(r => r.dataset.mine === '1').flatMap(r => Object.keys(JSON.parse(r.dataset.wb || '{}'))))]
+        .sort((a, b) => mrank(a) - mrank(b) || (WBN[a] || a).localeCompare(WBN[b] || b));
+      const gone = [...mon].filter(m => !maps.includes(m));
+      gone.forEach(m => mon.delete(m));
+      if (gone.length) mpaint();
       mwb.querySelectorAll('.chip').forEach(x => x.remove());
       maps.forEach(m => {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'chip tap' + (mon.has(m) ? ' on' : ''); b.textContent = m; b.title = m;
+        b.type = 'button'; b.className = 'chip tap' + (mon.has(m) ? ' on' : ''); b.textContent = b.title = WBN[m] || m; b.dataset.k = m;
         b.setAttribute('aria-pressed', mon.has(m));
-        b.addEventListener('click', () => { mon.has(m) ? mon.delete(m) : mon.add(m); apply(); });
+        b.addEventListener('click', () => { mon.has(m) ? mon.delete(m) : mon.add(m); mpaint(); apply(); });
         b.draggable = true;
         b.addEventListener('dragstart', e => { e.dataTransfer.effectAllowed = 'move'; mwb.drag = b; setTimeout(() => b.classList.add('drag')); });
         b.addEventListener('dragend', () => {
           b.classList.remove('drag'); mwb.drag = null;
-          const now = [...mwb.querySelectorAll('.chip')].map(x => mkey(x.textContent));
+          const now = [...mwb.querySelectorAll('.chip')].map(x => x.dataset.k);
           msaved = [...now, ...[...msaved, ...MKO].filter((k, i, all) => !now.includes(k) && all.indexOf(k) === i)];
           localStorage.setItem('mwbOrder', JSON.stringify(msaved));
         });
@@ -392,7 +425,7 @@
       });
     }
     if (mwb && mwb.querySelector('.chip')) mwb.style.maxHeight = mwb.classList.contains('fold') ? mwb.querySelector('.chip').offsetHeight + 'px' : '';
-    mrows.forEach(r => { const show = r.dataset.mine === '1' && (!mon.size || mon.has(mw(r))); r.style.display = show ? '' : 'none'; if (show) mine++; });
+    mall.forEach(r => { const show = r.dataset.mine === '1' && (!mon.size || r.dataset.inwb === '1'); r.style.display = show ? '' : 'none'; if (show) mine++; });
     const mnone = document.getElementById('mnone');
     if (mnone) mnone.style.display = mine ? 'none' : 'block';
   };
@@ -414,8 +447,6 @@
     const list = document.getElementById('cards');
     const rows = [...list.querySelectorAll('.row')];
     const keep = rows.map(r => ({ html: r.innerHTML, cls: r.className, state: r.dataset.state }));
-    const T = { st: {{ {'강한 활성': t('강한 활성'), '활성': t('활성'), '탐색': t('탐색'), '비활성': t('비활성')} | tojson }},
-                tro: {{ t("트로피") | tojson }}, gun: {{ t("건") | tojson }}, rare: {{ t("(레어") | tojson }}, nor: {{ t("· 일반") | tojson }} };
     wbf.querySelector('.wbmenu').addEventListener('click', e => {
       const opt = e.target.closest('[data-wb]');
       if (!opt) return;
@@ -429,21 +460,7 @@
         r.innerHTML = keep[i].html; r.className = keep[i].cls; r.dataset.state = keep[i].state;
         const d = wb && r.dataset.wb ? JSON.parse(r.dataset.wb)[wb] : null;
         r.dataset.inwb = d ? '1' : '0';
-        if (!d) return;
-        const [score, state, cls, bait, tro, rare, nor] = d;
-        r.dataset.state = state;
-        r.dataset.sc = score;
-        r.dataset.off = state === '비활성' ? '1' : '0';
-        if (r.classList.contains('dim')) return;   // 대표값부터 비활성인 줄은 그대로(비활성 모양)
-        r.className = r.className.replace(/st-\w+/, 'st-' + cls);
-        r.classList.toggle('dim', state === '비활성');   // 그 맵에선 비활성 — '모든 맵'의 비활성 줄처럼 흐리게, 점수 없이
-        const sc = r.querySelector('.rsc') || r.querySelector('.sq.num');
-        if (sc) sc.textContent = state === '비활성' ? (sc.classList.contains('rsc') ? '' : '–') : score;
-        r.querySelector('.badge').textContent = T.st[state];
-        r.querySelector('.wb').textContent = name;
-        const bt = r.querySelector('.bt');
-        if (bt) { bt.lastChild.textContent = bait; bt.hidden = !bait; }
-        r.querySelector('.s2').textContent = `${T.tro} ${tro}${T.gun}${rare ? ` ${T.rare} ${rare})` : ''} ${T.nor} ${nor}${T.gun}`;
+        if (d) paint(r, d, name);
       });
       // 그 맵의 어종 전부: 활성 먼저 점수순, 비활성은 아래로(점수순)
       const order = wb ? [...rows].sort((a, b) => (b.dataset.inwb - a.dataset.inwb) || (a.dataset.off - b.dataset.off) || (b.dataset.sc - a.dataset.sc)) : rows;
