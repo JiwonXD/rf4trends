@@ -1169,6 +1169,13 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 서버 응답을 1.5초 늦추거나 실패시키는 브라우저 테스트로 즉시 반영·실패 시 되돌림 확인(홈 줄 별·상세 즐겨찾기·어종 탭 별·알림 스위치·모두 줄·6h/24h). PC·모바일 라이트·다크 캡처.
 - **파일**: rf4site/templates/me.html, rf4site/templates/_alert_buttons.html, rf4site/templates/_alert_list.html, rf4site/templates/dashboard.html, rf4site/templates/onboarding.html, rf4site/templates/species.html
 
+`[개선]` **모바일 홈 목록 사진 칸 배경 단계별 진하기(D-111)**
+
+- 모바일 홈 목록도 PC 내 어종처럼 강한 활성·활성 어종 사진 칸 배경이 더 진해짐.
+- PC 전체 목록은 그대로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 라이트·다크 전후 캡처(단계별 샘플 줄).
+- **파일**: rf4site/templates/dashboard.html
+
 ---
 
 ## 부록 — 운영 환경

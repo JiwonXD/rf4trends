@@ -198,6 +198,9 @@
 /* 모바일: 순위 패널은 순위 탭으로 */
 @media (max-width: 759px) {
   .wbsel { display: none; }   /* 맵 필터는 PC·태블릿만(D-85) */
+  /* 사진 칸 배경 진하기 모바일에도(D-111): PC 내 어종(D-105)과 같게 강한 활성 32% > 활성 28% > 탐색은 기본 16% */
+  #cards .st-strong .sq.pic { background: color-mix(in srgb, var(--s) 32%, var(--surface)); }
+  #cards .st-active .sq.pic { background: color-mix(in srgb, var(--s) 28%, var(--surface)); }
   .panels { display: none; }
   .trend .sec-h { margin-top: 8px; }
   /* 다섯 개가 화면 폭을 꽉 채운다 */
