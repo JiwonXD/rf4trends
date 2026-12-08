@@ -340,6 +340,7 @@ def dashboard(request: Request, window: str | None = None):
             "username": username,
             "favorites": set(favorites),
             "scores_ready": bool(scoring._store),
+            "show_tour": auth.tour_pending(conn, uid) if user else request.cookies.get("rf4_tour") != "1",   # 첫 홈 방문 소개(D-110) — 회원은 DB, 비로그인은 쿠키
             **_panel_context(conn, uid, window),
         })
     finally:
@@ -426,6 +427,20 @@ def species_page(request: Request, name: str, window: str | None = None):
             "can_label": bool(user) and (auth.is_admin(username) or not auth.is_admin(username)),
             "is_admin": bool(user) and auth.is_admin(username),   # 트로피·레어 기준 입력(D-92)
         })
+    finally:
+        conn.close()
+
+
+@app.post("/api/tour-seen")
+def tour_seen(request: Request):
+    """첫 방문 소개(D-110)를 닫거나 끝까지 봤음 — 다시 띄우지 않는다."""
+    conn = db()
+    try:
+        user = require_login(conn, request)
+        if not user:
+            return JSONResponse({"ok": False}, status_code=401)
+        auth.mark_tour_seen(conn, user[0])
+        return JSONResponse({"ok": True})
     finally:
         conn.close()
 

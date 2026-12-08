@@ -52,6 +52,7 @@ CREATE TABLE IF NOT EXISTS users (
     nickname      TEXT,
     leaderboard_visible INTEGER NOT NULL DEFAULT 1,
     session_version INTEGER NOT NULL DEFAULT 0,
+    tour_seen     INTEGER NOT NULL DEFAULT 0,
     created_at    TEXT NOT NULL DEFAULT (datetime('now'))
 );
 CREATE TABLE IF NOT EXISTS favorites (
@@ -75,6 +76,9 @@ def init_db(conn):
     if "session_version" not in cols:
         # 비밀번호 변경 시 이 값을 올려 기존 발급 세션 토큰을 전부 무효화한다(D-52). 기존 유저는 0부터.
         conn.execute("ALTER TABLE users ADD COLUMN session_version INTEGER NOT NULL DEFAULT 0")
+    if "tour_seen" not in cols:
+        # 첫 방문 소개(D-110) — 기존 유저도 아직 안 본 것(0)으로 시작해 한 번 본다.
+        conn.execute("ALTER TABLE users ADD COLUMN tour_seen INTEGER NOT NULL DEFAULT 0")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS idx_users_nickname ON users(nickname)")
     conn.commit()
 
@@ -214,6 +218,17 @@ def change_password(conn, user_id, current_pw, new_pw):
         (_hash_pw(new_pw), user_id))
     conn.commit()
     return True, None
+
+
+def tour_pending(conn, user_id):
+    """첫 방문 소개(D-110)를 아직 안 봤으면 True."""
+    row = conn.execute("SELECT tour_seen FROM users WHERE id = ?", (user_id,)).fetchone()
+    return bool(row) and row[0] == 0
+
+
+def mark_tour_seen(conn, user_id):
+    conn.execute("UPDATE users SET tour_seen = 1 WHERE id = ?", (user_id,))
+    conn.commit()
 
 
 def set_leaderboard_visible(conn, user_id, visible):
