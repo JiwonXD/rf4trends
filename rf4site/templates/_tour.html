@@ -1,0 +1,167 @@
+{# 첫 방문 소개(D-110): 새로 가입한 사람이 홈에 처음 들어오면 한 번 띄운다. 닫거나 끝까지 넘기면 서버에 본 것으로 저장.
+   화면마다 실제 화면 캡처(static/tour/<장면>-<pc|m>-<light|dark>.webp) 위에 기능 박스 + 선 + 짧은 말풍선.
+   박스 좌표는 캡처 이미지 대비 %(x1, y1, x2, y2). 말풍선은 가운데 위치(이미지 대비 %, 이미지 밖 여백도 가능) #}
+{% set pages = [
+  {'img': 'intro', 'h': t('RF4 트렌드'), 'p': t('공식 주간기록을 집계해 어종별 활성도 추세를 보여주는 사이트'),
+   'pc': [['seg', t('점수 기준 시간'), 86, 15, t('최근 6시간 or 최근 24시간 기록')], ['lfold', t('전체 목록 접기'), 50, 5], ['pills', t('끌어서 순서 변경'), 64, 24.6], ['wb', t('활성도 가장 높은 맵'), 53, 38], ['bait', t('그 맵 최다 사용 미끼'), 53, 44], ['selbtn', t('① 선택 모드'), 9, 20], ['rows', t('② 클릭 · Shift+클릭 · 드래그 선택'), 15, 58], ['selfav', t('③ 일괄 즐겨찾기'), 21, 31.5]],
+   'm': [['seg', t('점수 기준 시간'), 58, 12, t('최근 6시간 or 최근 24시간 기록')], ['wb', t('활성도 가장 높은 맵'), 28, 56], ['bait', t('그 맵 최다 사용 미끼'), 70, 56], ['swiped', t('왼쪽으로 밀어 즐겨찾기'), 40, 82], ['star', t('즐겨찾기 추가·해제'), 76, 88]]},
+  {'img': 'species', 'h': t('어종 상세'), 'p': t('미끼·맵·트로피 기록을 눌러 서로 걸러 보기'),
+   'pc': [['tt', t('트로피 이상 기록만 보기'), 50, 4.5], ['fav', t('즐겨찾기 추가·해제'), 60, 25], ['bait', t('누르면 그 미끼 기록만 보기'), 36, 56], ['alert', t('알림 설정'), 82, 4.5], ['report', t('직접 판정해 제보'), 82, 50, t('제보가 쌓일수록 판정이 정확해집니다')], ['water', t('누르면 그 맵 기록만 보기'), 82, 87]],
+   'm': [['tt', t('트로피 이상 기록만 보기'), 50, 3.5], ['fav', t('즐겨찾기 추가·해제'), 74, 20], ['alert', t('알림 설정'), 46, 38.5], ['bait', t('누르면 그 미끼 기록만 보기'), 56, 53.5], ['report', t('직접 판정해 제보'), 50, 86.4, t('제보가 쌓일수록 판정이 정확해집니다')]]},
+  {'img': 'me', 'h': t('마이페이지'), 'mh': t('내 정보'), 'p': t('리더보드 노출과 푸시 알림 설정'),
+   'pc': [['lb', t('순위표에 닉네임 표시'), 60, 4], ['push', t('이 기기로 활성도·트로피 알림'), 60, 30.5], ['per', t('어종마다 알림 조건 지정'), 50, 96]],
+   'm': [['lb', t('순위표에 닉네임 표시'), 52, 6], ['push', t('이 기기로 활성도·트로피 알림'), 60, 30], ['per', t('어종마다 알림 조건 지정'), 50, 86]]},
+  {'img': 'alerts', 'h': t('어종별 알림'), 'p': t('트로피·레어 기록과 활성도 기준 푸시 알림'),
+   'pc': [['bulk', t('모든 어종에 한 번에 적용'), 30, 31], ['tr', t('트로피 기록 시 알림'), 64, 60], ['ra', t('레어 기록 시 알림'), 84, 52], ['sc', t('기준 점수 도달 시 알림'), 106, 60], ['th', t('기준 점수 입력 후 확인'), 14, 85]],
+   'm': [['bulk', t('모든 어종에 한 번에 적용'), 30, 33], ['tr', t('트로피 기록 시 알림'), 36, 74], ['ra', t('레어 기록 시 알림'), 64, 66], ['sc', t('기준 점수 도달 시 알림'), 78, 74], ['th', t('기준 점수 입력 후 확인'), 26, 96]]},
+] %}
+{% set boxes = {"intro-pc":{"w":1280,"h":800,"b":{"seg":[71.3,2.4,79.1,7.9],"lfold":[59,2.4,62.5,7.9],"pills":[38.5,13,70.3,25.8],"wb":[39.8,28.8,43.6,30.7],"bait":[37,31.5,40.5,33.4],"selbtn":[24.7,25.2,26.1,27.4],"selfav":[27,25.3,28.3,27.1],"rows":[1.3,35.4,29.1,51.9]}},"species-pc":{"w":1280,"h":800,"b":{"tt":[51.1,13.3,57.5,18.3],"fav":[58.4,12.3,62.8,19.3],"bait":[1.9,30.1,63.8,87],"water":[66.9,79.9,98.1,95.2],"report":[66.9,26.2,98.1,71.1],"alert":[66.9,10.3,98.1,24.7]}},"intro-m":{"w":390,"h":700,"b":{"seg":[60.8,1.2,85.1,5.5],"wb":[37.6,62.6,49.8,64.7],"bait":[52.2,62.6,63.6,64.7],"swiped":[0,66.6,81.5,75.9],"star":[85.4,69.5,92.1,73.2]}},"species-m":{"w":390,"h":844,"b":{"tt":[74.4,6.6,95.9,10.9],"fav":[84.1,25.4,98.5,32.1],"alert":[4.1,34.9,95.9,49],"bait":[8.2,58.8,91.8,80],"report":[4.1,92.9,95.9,98.8]}},"alerts-m":{"w":390,"h":500,"b":{"bulk":[8.2,37.2,91.8,52.1],"tr":[47.4,83.4,60.5,89.6],"ra":[63.1,83.4,76.2,89.6],"sc":[78.7,83.4,91.8,89.6],"th":[8.2,82.8,40.5,89.6]}},"me-m":{"w":390,"h":480,"b":{"lb":[4.1,13.7,95.9,24.1],"push":[4.1,35.6,95.9,66.8],"per":[4.1,66.8,95.9,77.2]}},"alerts-pc":{"w":792,"h":560,"b":{"bulk":[4,35.5,96,44],"tr":[73.7,70.7,80.1,76.2],"ra":[81.5,70.7,87.9,76.2],"sc":[89.3,70.7,95.8,76.2],"th":[4,71.2,20,76.2]}},"me-pc":{"w":720,"h":385,"b":{"lb":[3.3,10.4,92.2,23.4],"push":[3.3,37.7,92.2,76.6],"per":[3.3,76.6,92.2,89.6]}}} %}
+<style>
+.tour { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--scrim); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.tour-card { position: relative; display: flex; flex-direction: column; width: min(1040px, 94vw); height: min(780px, 92vh); border-radius: 24px; overflow: hidden;
+  background: var(--bg); box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+.tour-x { position: absolute; z-index: 3; top: 14px; right: 14px; }
+.tour-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--surface); touch-action: pan-y; }
+.tour-fig { position: absolute; border-radius: 12px; overflow: hidden; box-shadow: 0 6px 24px rgba(0,0,0,.14); }
+.tour-fig img { display: block; width: 100%; height: 100%; }
+.tour-ov { position: absolute; inset: 0; pointer-events: none; overflow: visible; }
+.tour-ov .dim { fill: rgba(0,0,0,.5); }
+.tour-ov .bx { fill: none; stroke: var(--accent); stroke-width: 2.5; }
+.tour-ov .ln { stroke: var(--accent); stroke-width: 1.6; }
+.tour-ov .dot { fill: var(--accent); }
+.tour-lb { position: absolute; z-index: 2; padding: 6px 11px; border-radius: 10px; white-space: nowrap; font-size: 14px; font-weight: 800; letter-spacing: -0.01em;
+  background: var(--accent); color: var(--on-accent); box-shadow: 0 4px 14px rgba(0,0,0,.22); }
+.tour-lb small { display: block; margin-top: 1px; font-size: 12px; font-weight: 600; opacity: .85; }
+.tour-text { padding: 20px 28px 0; }
+.tour-text h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.tour-text p { margin-top: 4px; font-size: 15px; color: var(--muted); }
+.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 28px 22px; }
+.tour-foot .btn { min-width: 96px; min-height: 44px; font-size: 15px; }
+.tour-foot .btn.prev:disabled { visibility: hidden; }
+.tour-dots { display: flex; gap: 7px; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: width .2s, background-color .2s; }
+.tour-dots i.on { width: 20px; border-radius: 4px; background: var(--accent); }
+.tour-in { animation: tourIn .25s ease both; }
+@keyframes tourIn { from { opacity: 0; transform: translateX(14px); } }
+body.tour-open { overflow: hidden; }
+@media (max-width: 759px) {
+  .tour { place-items: stretch; }
+  .tour-card { width: 100%; height: 100%; border-radius: 0; padding-top: env(safe-area-inset-top); }
+  .tour-x { top: calc(10px + env(safe-area-inset-top)); right: 10px; }
+  .tour-lb { padding: 5px 9px; font-size: 13px; border-radius: 9px; }
+  .tour-text { padding: 16px 20px 0; }
+  .tour-text h2 { font-size: 20px; }
+  .tour-text p { font-size: 14px; }
+  .tour-foot { padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); }
+}
+</style>
+<div class="tour" role="dialog" aria-modal="true" aria-label="{{ t('사이트 소개') }}">
+  <div class="tour-card">
+    <button type="button" class="icon-btn tap tour-x" aria-label="{{ t('닫기') }}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="tour-stage"></div>
+    <div class="tour-text"><h2></h2><p></p></div>
+    <div class="tour-foot">
+      <button type="button" class="btn tap prev">{{ t("이전") }}</button>
+      <span class="tour-dots"></span>
+      <button type="button" class="btn pri tap next" data-next="{{ t('다음') }}" data-done="{{ t('시작하기') }}"></button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const PAGES = {{ pages | tojson }}, BOXES = {{ boxes | tojson }};
+  const tour = document.querySelector('.tour'), stage = tour.querySelector('.tour-stage'), prevB = tour.querySelector('.prev'), nextB = tour.querySelector('.next');
+  const pc = matchMedia('(min-width: 760px)').matches;
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  // 기기에 맞는 장면만 — PC 전용 기능(접기)은 모바일에서 빼고, 모바일 캡처뿐인 장면은 PC에서도 그대로 쓴다
+  const pages = PAGES.map(p => {
+    const dev = pc ? (p.pc ? 'pc' : 'm') : (p.m ? 'm' : null);
+    return dev && { ...p, dev, h: (!pc && p.mh) || p.h, p: (!pc && p.mp) || p.p, calls: p[dev], box: BOXES[p.img + '-' + dev] };
+  }).filter(Boolean);
+  const dots = tour.querySelector('.tour-dots');
+  dots.innerHTML = pages.map(() => '<i></i>').join('');
+  const NS = 'http://www.w3.org/2000/svg';
+  let i = 0;
+  const draw = () => {
+    const pg = pages[i], bx = pg.box;
+    const W = stage.clientWidth, H = stage.clientHeight, pad = pc ? 36 : 14;
+    const k = Math.min((W - pad * 2) / bx.w, (H - pad * 2) / bx.h, 1.6);   // 작은 캡처는 너무 키우지 않는다
+    const fw = bx.w * k, fh = bx.h * k, fx = (W - fw) / 2, fy = (H - fh) / 2;
+    stage.innerHTML = '';
+    const wrap = document.createElement('div');
+    wrap.className = 'tour-in';
+    const fig = document.createElement('div');
+    fig.className = 'tour-fig';
+    Object.assign(fig.style, { left: fx + 'px', top: fy + 'px', width: fw + 'px', height: fh + 'px' });
+    fig.innerHTML = `<img src="/static/tour/${pg.img}-${pg.dev}-${dark ? 'dark' : 'light'}.webp" alt="">`;
+    wrap.appendChild(fig);
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'tour-ov');
+    svg.setAttribute('width', W); svg.setAttribute('height', H);
+    // 박스는 요소보다 6px 크게 — 이웃 박스와 마주 보는 쪽만 줄여 박스끼리 4px 이상 띄운다
+    const raw = Object.fromEntries(pg.calls.map(c => { const b = bx.b[c[0]]; return [c[0], [fx + b[0] / 100 * fw, fy + b[1] / 100 * fh, fx + b[2] / 100 * fw, fy + b[3] / 100 * fh]]; }));
+    const box = Object.fromEntries(Object.entries(raw).map(([k, a]) => {
+      const g = [6, 6, 6, 6]; // 좌·상·우·하 — 다른 박스와 마주 보는 축만 줄임
+      Object.entries(raw).forEach(([k2, o]) => { if (k2 === k) return;
+        const d = [a[0] - o[2], a[1] - o[3], o[0] - a[2], o[1] - a[3]], sep = Math.max(...d);
+        if (sep >= 0) { const i = d.indexOf(sep); g[i] = Math.min(g[i], sep / 2 - 2); } });
+      g[0] = g[2] = Math.min(g[0], g[2]); g[1] = g[3] = Math.min(g[1], g[3]); // 위아래·좌우 대칭
+      return [k, { x: a[0] - g[0], y: a[1] - g[1], w: a[2] - a[0] + g[0] + g[2], h: a[3] - a[1] + g[1] + g[3] }];
+    }));
+    const rects = pg.calls.map(c => box[c[0]]);
+    const uniq = Object.values(box);
+    // 이미지를 살짝 어둡게 덮고 박스 자리만 뚫는다
+    const holes = uniq.map(r => `<rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="3" fill="#000"/>`).join('');
+    svg.innerHTML = `<mask id="tour-m"><rect width="${W}" height="${H}" fill="#fff"/>${holes}</mask>`
+      + `<rect class="dim" x="${fx}" y="${fy}" width="${fw}" height="${fh}" mask="url(#tour-m)"/>`
+      + uniq.map(r => `<rect class="bx" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="3"/>`).join('');
+    wrap.appendChild(svg);
+    stage.appendChild(wrap);
+    pg.calls.forEach((c, n) => {
+      const r = rects[n], [, text, ax, ay] = c;
+      const lb = document.createElement('span');
+      lb.className = 'tour-lb';
+      lb.textContent = text;
+      if (c[4]) lb.insertAdjacentHTML('beforeend', '<small></small>'), lb.lastChild.textContent = c[4];
+      wrap.appendChild(lb);
+      const lw = lb.offsetWidth, lh = lb.offsetHeight;
+      const x = Math.max(8, Math.min(W - lw - 8, fx + ax / 100 * fw - lw / 2));
+      const y = Math.max(8, Math.min(H - lh - 8, fy + ay / 100 * fh - lh / 2));
+      Object.assign(lb.style, { left: x + 'px', top: y + 'px' });
+      // 박스에서 말풍선까지 가장 가까운 두 점을 잇는다
+      const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+      const sx = cl(x + lw / 2, r.x, r.x + r.w), sy = cl(y + lh / 2, r.y, r.y + r.h);
+      const ex = cl(sx, x, x + lw), ey = cl(sy, y, y + lh);
+      if (Math.hypot(ex - sx, ey - sy) > 4)
+        svg.insertAdjacentHTML('beforeend', `<line class="ln" x1="${sx}" y1="${sy}" x2="${ex}" y2="${ey}"/><circle class="dot" cx="${sx}" cy="${sy}" r="3.5"/>`);
+    });
+    tour.querySelector('.tour-text').classList.remove('tour-in');
+    void stage.offsetWidth;
+    tour.querySelector('.tour-text').classList.add('tour-in');
+    tour.querySelector('h2').textContent = pg.h;
+    tour.querySelector('.tour-text p').textContent = pg.p;
+    [...dots.children].forEach((d, n) => d.classList.toggle('on', n === i));
+    prevB.disabled = i === 0;
+    nextB.textContent = i === pages.length - 1 ? nextB.dataset.done : nextB.dataset.next;
+  };
+  const go = n => { if (n >= pages.length) return done(); if (n < 0) return; i = n; draw(); };
+  const done = () => {
+    tour.remove();
+    document.body.classList.remove('tour-open');
+    removeEventListener('keydown', key); removeEventListener('resize', draw);
+    fetch('/api/tour-seen', { method: 'POST' }).catch(() => {});
+  };
+  const key = e => { if (e.key === 'Escape') done(); else if (e.key === 'ArrowRight') go(i + 1); else if (e.key === 'ArrowLeft') go(i - 1); };
+  tour.querySelector('.tour-x').addEventListener('click', done);
+  prevB.addEventListener('click', () => go(i - 1));
+  nextB.addEventListener('click', () => go(i + 1));
+  addEventListener('keydown', key);
+  addEventListener('resize', draw);
+  let sx = null;   // 화면을 옆으로 밀어 넘기기
+  stage.addEventListener('pointerdown', e => { sx = e.clientX; });
+  stage.addEventListener('pointerup', e => { if (sx !== null && Math.abs(e.clientX - sx) > 50) go(i + (e.clientX < sx ? 1 : -1)); sx = null; });
+  document.body.classList.add('tour-open');
+  draw();
+})();
+</script>

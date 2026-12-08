@@ -60,6 +60,13 @@ _uid_fresh = _conn_fresh.execute("SELECT id FROM users WHERE username='freshuser
 check("가입 직후 get_profile에 닉네임 반영", auth.get_profile(_conn_fresh, _uid_fresh)["nickname"]=="freshnick1")
 _conn_fresh.close()
 
+# 첫 방문 소개(D-110): 새 가입자는 홈 첫 방문에 한 번, 닫으면 다시 안 뜬다
+c.post("/api/favorites/" + "잰더")
+check("새 가입자 홈에 소개 팝업", 'class="tour"' in c.get("/").text)
+check("소개 닫기 저장 200", c.post("/api/tour-seen").status_code == 200)
+check("닫은 뒤엔 소개 없음", 'class="tour"' not in c.get("/").text)
+check("비로그인 소개 저장은 401", TestClient(app, base_url="https://testserver").post("/api/tour-seen").status_code == 401)
+
 # 로그인 (별도 클라이언트)
 c2 = TestClient(app, follow_redirects=False, base_url="https://testserver")
 r = c2.post("/login", data={"username":"angler1","password":"secret123"})
@@ -181,6 +188,7 @@ row = mconn.execute("SELECT nickname, leaderboard_visible, session_version FROM 
 check("마이그레이션: nickname NULL 유지(백필 안 함)", row[0] is None)
 check("마이그레이션: leaderboard_visible 기본값 1", row[1] == 1)
 check("마이그레이션: session_version 컬럼 자동 추가 + 기본값 0", row[2] == 0)
+check("마이그레이션: 기존 유저는 소개를 본 것으로(D-110)", not auth.tour_pending(mconn, mconn.execute("SELECT id FROM users WHERE username='olduser'").fetchone()[0]))
 mconn.close()
 os.remove("rf4_migrate.db")
 
