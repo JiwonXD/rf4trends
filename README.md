@@ -1123,6 +1123,13 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1920 라이트·다크 전후 캡처(샘플 아이콘).
 - **파일**: rf4site/templates/dashboard.html
 
+`[기능추가]` **다크모드 배경 남색 톤(D-104)**
+
+- 다크모드 배경·카드·구분선 색이 예전 화면의 어두운 남색 톤으로 돌아감(PC·모바일).
+- 글자색과 활성도 색은 그대로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC·모바일 홈·상세 다크 전후 캡처.
+- **파일**: rf4site/templates/_app_head.html, rf4site/templates/base.html
+
 ---
 
 ## 부록 — 운영 환경
