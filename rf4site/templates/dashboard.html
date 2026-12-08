@@ -682,5 +682,5 @@
   });
 })();
 </script>
-{% if show_tour %}{% include "_tour.html" %}{% endif %}{# 새 가입자 첫 방문 소개(D-110) #}
+{% if show_tour %}{% include "_tour_draw.html" if tour_bake else "_tour.html" %}{% endif %}{# 첫 방문 소개(D-110) #}
 {% endblock %}

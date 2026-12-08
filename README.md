@@ -1184,6 +1184,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 라이트·다크 전후 캡처(단계별 샘플 줄).
 - **파일**: rf4site/templates/dashboard.html
 
+`[개선]` **첫 방문 소개 한 장짜리 이미지 + 브라우저 언어 자동(D-112)**
+
+- 박스·선·말풍선이 캡처와 따로 뜨지 않고 처음부터 한 이미지로 보임(언어별 이미지).
+- 팝업이 열릴 때 4장을 미리 받아, 페이지를 넘길 때 로딩이 없음.
+- 언어를 고른 적 없는 방문자는 브라우저 언어로 사이트가 보임(지원하지 않는 언어면 영어).
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 브라우저에서 팝업을 열 때 이미지 요청 4개만 나가고 넘길 땐 요청이 없는 것, PC 한국어·모바일 독일어 화면 확인. 브라우저 언어별 화면 언어 테스트 추가.
+- **파일**: rf4site/templates/_tour.html, rf4site/templates/_tour_draw.html, rf4site/templates/dashboard.html, rf4site/app.py, rf4site/i18n.py, rf4site/static/tour/, tools/tour_bake.js, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경

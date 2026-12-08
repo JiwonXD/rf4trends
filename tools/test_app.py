@@ -632,6 +632,15 @@ check("기준 입력: DB 반영", _db.execute("SELECT trophy_g, rare_trophy_g FR
 _db.close()
 check("기준 입력: 스토어 즉시 반영", _sc._store["today"]["붕어"]["n_trophy"] == 2 and _sc.stamp != _before)
 
+# 언어 미선택 시 브라우저 언어(D-112)
+_lc = TestClient(app, base_url="https://testserver")
+check("브라우저 독일어 → 독일어 화면", 'lang="de"' in _lc.get("/", headers={"accept-language": "de-DE,de;q=0.9,en;q=0.8"}).text)
+check("브라우저 중국어(대만) → 简体中文", 'lang="zh-CN"' in _lc.get("/", headers={"accept-language": "zh-TW,zh;q=0.9"}).text)
+check("지원 안 하는 언어만 → 영어", 'lang="en"' in _lc.get("/", headers={"accept-language": "es-ES,es;q=0.9"}).text)
+check("브라우저 언어 정보 없음 → 한국어", 'lang="ko"' in _lc.get("/").text)
+_lc.cookies.set("rf4_language", "en")
+check("고른 언어가 브라우저 언어보다 우선", 'lang="en"' in _lc.get("/", headers={"accept-language": "de-DE"}).text)
+
 print("="*40)
 print("실패", len(fails), "건" if fails else "— 전체 통과")
 sys.exit(1 if fails else 0)
