@@ -3,6 +3,7 @@
 {% block body_attrs %} data-live="{{ score_stamp() }}"{% endblock %}
 {% block tab %}home{% endblock %}
 {% block parent %}{% endblock %}
+{% block head_btn %}{% if has_data and cards %}<button type="button" class="icon-btn tap lfold" aria-expanded="true" aria-label="{{ t('전체 목록 접기·펴기') }}" title="{{ t('전체 목록 접기·펴기') }}"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>{% endif %}{% endblock %}
 {% block head %}
 <style>
 .dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 32px; }
@@ -115,6 +116,7 @@
   #mcards .row::before { content: ''; position: absolute; left: 4px; top: 10px; bottom: 10px; width: 4px; border-radius: 2px; background: var(--s); }
   :is(#cards, #mcards) .row:not(.dim) .fav { grid-area: 1 / 5 / 4 / 6; }
   :is(#cards, #mcards) .row .bt i { display: none; }
+  #mcards .row .bt { color: var(--text); }   /* 내 어종은 미끼도 이름과 같은 색으로 또렷하게(D-101) */
 }
 .mcol { display: none; }
 .lfold { display: none; }   /* 전체 목록 접기(D-101)는 PC만 */
@@ -165,14 +167,10 @@
   .mfold svg.i { width: 18px; height: 18px; transition: transform .15s; }
   .mfold[aria-expanded="false"] svg.i { transform: rotate(180deg); }
   .mwb.fold { overflow: hidden; }
-  /* 전체 목록 접기·펴기(D-101): 전체 제목 줄 맨 오른쪽 사이드바 아이콘. 접으면 왼쪽 열이 통째로 빠지고 내 어종이 그 자리까지, 펴기는 내 어종 제목 왼쪽 같은 아이콘 */
-  .lfold { display: grid; place-items: center; width: 30px; height: 30px; margin: 0 -6px 0 6px; border: 0; border-radius: 999px; background: none; color: var(--faint); cursor: pointer; align-self: center; }
-  .lfold svg.i { width: 20px; height: 20px; }
-  .lib-head .right { margin-left: auto; }   /* 아이콘이 붙어도 맵 상자는 오른쪽에 */
-  .mcol .lfold { display: none; margin: 0 -10px 0 -6px; }
+  /* 전체 목록 접기·펴기(D-101): 상단 헤더 언어 선택 왼쪽 아이콘 버튼. 접으면 왼쪽 열이 통째로 빠지고 내 어종이 그 자리까지 */
+  .lfold { display: inline-grid; }
   .dash.lfolded { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "mine trend" "mine panels"; }
   .dash.lfolded .lib:not(.mcol) { display: none; }
-  .dash.lfolded .mcol .lfold { display: grid; }
   .lib:not(.mcol) .lib-head h2 { font-size: 18px; }
   .lib:not(.mcol) { background: none; padding-left: 0; padding-right: 0; }
   .lib:not(.mcol) #lq { background: var(--surface); }
@@ -253,7 +251,6 @@
       <h2>{{ t("전체 어종") }}</h2>
       {% endif %}
       <span class="right">{% if cards %}{# 맵(수역) 필터(D-85): 고르면 그 맵의 점수·미끼로 다시 보여준다. 맵이 18개 안팎이라 칩 대신 제목 줄의 선택 상자 #}{% set ns = namespace(w=[]) %}{% for c in cards %}{% for wb in (c.by_water or {}) %}{% if wb not in ns.w %}{% set ns.w = ns.w + [wb] %}{% endif %}{% endfor %}{% endfor %} <span class="wbsel"><button type="button" class="wbbtn tap" aria-haspopup="listbox" aria-expanded="false" aria-label="{{ t('맵으로 거르기') }}"><span>{{ t("모든 맵") }}</span></button><span class="wbmenu" role="listbox"><button type="button" role="option" class="on" data-keep data-wb="">{{ t("모든 맵") }}</button><hr>{% for wb in ns.w | sort %}<button type="button" role="option" data-keep data-wb="{{ wb }}">{{ tr_name('waterbodies', wb) }}</button>{% endfor %}</span></span><button type="button" class="qbtn tap" aria-label="{{ t('어종 검색') }}"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg></button>{% endif %}<a class="tap" href="/onboarding?window={{ window }}">{{ t("어종 관리") }}</a></span>
-      {% if cards %}<button type="button" class="lfold tap" aria-expanded="true" aria-label="{{ t('전체 목록 접기·펴기') }}"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>{% endif %}
     </div>
     {% if not username %}
     <p class="notice"><a href="/login">{{ t("로그인") }}</a>{{ t("하면 선호 어종만 모아볼 수 있어요.") }}</p>
@@ -309,7 +306,7 @@
     {% endif %}
   </section>
   <section class="lib mcol">
-    <div class="lib-head">{% if cards %}<button type="button" class="lfold tap" aria-expanded="false" aria-label="{{ t('전체 목록 접기·펴기') }}"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>{% endif %}<h2>{{ t("내 어종") }}</h2>{% if username and cards %}<span class="mwb" role="group" aria-label="{{ t('맵으로 거르기') }}"><button type="button" class="mfold tap" aria-expanded="true" aria-label="{{ t('맵 목록 접기·펴기') }}"><svg class="i" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button></span>{% endif %}</div>
+    <div class="lib-head"><h2>{{ t("내 어종") }}</h2>{% if username and cards %}<span class="mwb" role="group" aria-label="{{ t('맵으로 거르기') }}"><button type="button" class="mfold tap" aria-expanded="true" aria-label="{{ t('맵 목록 접기·펴기') }}"><svg class="i" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button></span>{% endif %}</div>
     {% if not username %}
     <p class="notice"><a href="/login">{{ t("로그인") }}</a>{{ t("하면 선호 어종만 모아볼 수 있어요.") }}</p>
     {% elif cards %}
@@ -348,12 +345,12 @@
     fold(localStorage.getItem('mwbFold') === '1');
     mfold.addEventListener('click', () => { const on = !mwb.classList.contains('fold'); fold(on); localStorage.setItem('mwbFold', on ? '1' : '0'); apply(); });
   }
-  const lfolds = document.querySelectorAll('.lfold');   // 전체 목록 접기·펴기(D-101): 이 브라우저에 기억
-  if (lfolds.length) {
+  const lfold = document.querySelector('.lfold');   // 전체 목록 접기·펴기(D-101): 이 브라우저에 기억
+  if (lfold) {
     const dash = document.querySelector('.dash');
-    const fold = on => { dash.classList.toggle('lfolded', on); lfolds.forEach(b => b.setAttribute('aria-expanded', !on)); };
+    const fold = on => { dash.classList.toggle('lfolded', on); lfold.setAttribute('aria-expanded', !on); };
     fold(localStorage.getItem('libFold') === '1');
-    lfolds.forEach(b => b.addEventListener('click', () => { const on = !dash.classList.contains('lfolded'); fold(on); localStorage.setItem('libFold', on ? '1' : '0'); }));
+    lfold.addEventListener('click', () => { const on = !dash.classList.contains('lfolded'); fold(on); localStorage.setItem('libFold', on ? '1' : '0'); });
   }
   const mrank = m => { const k = msaved.indexOf(mkey(m)); if (k >= 0) return k; const i = MORDER.indexOf(m); return msaved.length + (i < 0 ? MORDER.length : i); };
   const ready = {{ scores_ready | tojson }};   // 스토어가 차기 전엔 '전체'에 내 어종만 있어, 그 사이엔 집계 중으로 보여준다
