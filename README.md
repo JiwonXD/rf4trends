@@ -1092,6 +1092,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1600 라이트·다크 캡처.
 - **파일**: rf4site/templates/dashboard.html
 
+`[기능추가]` **PC 홈 내 어종 맵 알약 순서 바꾸기·접기(D-100)**
+
+- 맵 알약을 끌어서 원하는 순서로 바꿀 수 있음. 순서는 브라우저에 기억됨.
+- 오른쪽 위 화살표로 맵 목록을 첫 줄만 보기·전체 보기로 접고 펼침.
+- 긴 맵 이름은 알약 최대폭에서 …로 잘림.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 브라우저로 끌기·새로고침 후 유지·접기 확인, 8개 언어·폭 1024~2560px 겹침 검사.
+- **파일**: rf4site/templates/dashboard.html, rf4site/ui_translations.csv
+
 ---
 
 ## 부록 — 운영 환경
