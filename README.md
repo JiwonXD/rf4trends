@@ -1145,6 +1145,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 수집 루프를 가짜 수집 결과로 돌려 대기가 30·60·120·120분, 정상 후 9~11분, 다시 막히면 30분임을 확인.
 - **파일**: rf4site/app.py, rf4site/collector.py, rf4site/labels.py, rf4site/ui_translations.csv, rf4site/templates/dashboard.html, rf4site/templates/_app_script.html, rf4site/scoring.py, rf4site/push.py, rf4site/static/sw.js, tools/test_labels.py
 
+`[기능추가]` **푸시 알림 6h/24h·기본 기준점수 설정(D-107)**
+
+- 내 정보 › 푸시 알림에서 활성도 알림을 6h 점수로 받을지 24h 점수로 받을지 고를 수 있음.
+- 어종 알림을 켤 때 채워지는 기본 기준점수(원래 70)를 바꿀 수 있음.
+- 어종 알림 목록 일괄 줄 이름이 '보이는 어종 모두'에서 '모두'로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 6h 선택 시 24h 점수 변화로는 알림 없고 6h 점수가 넘을 때 알림, 기본 기준점수가 꺼진 어종 칸에 채워짐을 테스트. 모바일·PC 라이트·다크 캡처.
+- **파일**: rf4site/push.py, rf4site/app.py, rf4site/auth.py, rf4site/templates/me.html, rf4site/templates/_alert_buttons.html, rf4site/templates/_alert_list.html, rf4site/ui_translations.csv, tools/test_app.py
+
 ---
 
 ## 부록 — 운영 환경

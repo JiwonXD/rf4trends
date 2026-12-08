@@ -19,11 +19,11 @@
 </div>
 {%- endmacro %}
 
-{# 활성도 기준점수 칸 — 활성도가 켜져 있을 때만 보인다. 바꾼 점수는 '확인'(또는 Enter)을 눌러야 저장되고,
+{# 활성도 기준점수 칸 — 활성도가 켜져 있을 때만 보인다. 꺼진 어종엔 내 정보의 기본 기준점수(alert_default, D-107)가 채워진다. 바꾼 점수는 '확인'(또는 Enter)을 눌러야 저장되고,
    저장 안 된 값이 있을 때만 '확인'이 켜진다 #}
 {% macro threshold_input(threshold) -%}
 <span class="a-th"{{ ' hidden' if threshold is none }}><input type="number" min="1" max="100" step="1" aria-label="{{ t('활성도 기준점수') }}"
-  value="{{ '%g' % threshold if threshold is not none else 70 }}">{{ t("점 이상") }}<button type="button" class="a-ok tap" disabled>{{ t("확인") }}</button></span>
+  value="{{ '%g' % (threshold if threshold is not none else alert_default) }}">{{ t("점 이상") }}<button type="button" class="a-ok tap" disabled>{{ t("확인") }}</button></span>
 {%- endmacro %}
 
 {% macro alert_assets() -%}

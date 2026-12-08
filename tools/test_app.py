@@ -490,6 +490,24 @@ c.delete("/api/favorites/타이멘")
 check("즐겨찾기 해제해도 켠 알림은 유지(D-63)", _push.notify_cycle(_cn, "2999-01-01 00:00:06", _prev, _new) == 1)
 c.post("/api/favorites/타이멘")
 
+# 활성도 알림 시간창·기본 기준점수(D-107)
+check("알림 설정 기본값: 24h·70", 'data-w="today">24h' in c.get("/me").text and 'class="tap on" data-w="today"' in c.get("/me").text
+      and 'value="70"' in c.get("/me").text)
+check("알림 설정: 비로그인 401", _guest.post("/api/alert-prefs", json={"window": "6h"}).status_code == 401)
+check("알림 설정: 잘못된 시간창 400", c.post("/api/alert-prefs", json={"window": "1h"}).status_code == 400)
+check("알림 설정: 기준점수 범위 밖 400", c.post("/api/alert-prefs", json={"threshold": 0}).status_code == 400)
+check("알림 설정: 6h 저장", c.post("/api/alert-prefs", json={"window": "6h"}).status_code == 200
+      and 'class="tap on" data-w="6h"' in c.get("/me").text)
+check("6h 고르면 24h 점수 변화로는 알림 없음", _push.notify_cycle(_cn, "2999-01-01 00:00:06", _prev, _new) == 0)
+check("6h 고르면 6h 점수가 넘을 때 알림", _push.notify_cycle(_cn, "2999-01-01 00:00:06",
+      {"6h": _prev["today"]}, {"6h": _new["today"]}) == 1)
+c.post("/api/alert-prefs", json={"threshold": 55})
+check("기본 기준점수 저장 → 시간창 유지·꺼진 어종 칸에 채워짐", _push.get_prefs(_cn, _cn.execute(
+      "SELECT user_id FROM alert_settings WHERE species = '타이멘'").fetchone()[0]) == ("6h", 55)
+      and 'value="55"' in c.get("/me").text and 'value="55"' in c.get("/onboarding?mode=alert").text
+      and 'value="55"' in c.get("/species/검은 잉어").text)
+c.post("/api/alert-prefs", json={"window": "today", "threshold": 70})
+
 # 트로피 알림(D-63) — 레어 포함, 둘 다 켜면 레어 한 건만
 def _cycle(start):
     _posted.clear()

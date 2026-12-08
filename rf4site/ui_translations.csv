@@ -157,7 +157,7 @@ RF4 트렌드 — 로그인,RF4 Trends — Log in,RF4 Тренды — Вход,
 켜 둔 것만,Alerts on only,Только включённые,仅已开启,オンのみ,Nur aktive Alarme,Tylko włączone,Alertes actives seulement
 조건에 맞는 어종이 없어요.,No species match.,Нет подходящих видов.,没有符合条件的鱼种。,条件に合う魚種がありません。,Keine passenden Fische.,Brak pasujących ryb.,Aucun poisson ne correspond.
 점 이상,+,и выше,分以上,点以上,+,+,+
-보이는 어종 모두,All shown,Все показанные,全部显示的鱼种,表示中の魚種すべて,Alle angezeigten,Wszystkie widoczne,Tous ceux affichés
+모두,All,Все,全部,すべて,Alle,Wszystkie,Tous
 회원 탈퇴,Delete account,Удалить аккаунт,注销账号,退会,Konto löschen,Usuń konto,Supprimer le compte
 개인정보처리방침,Privacy policy,Политика конфиденциальности,隐私政策,プライバシーポリシー,Datenschutzerklärung,Polityka prywatności,Politique de confidentialité
 계정과 설정이 모두 삭제되고 되돌릴 수 없습니다. 탈퇴할까요?,Your account and settings will be permanently deleted. Continue?,Аккаунт и настройки будут удалены без возможности восстановления. Продолжить?,账号和设置将被永久删除。确定注销吗？,アカウントと設定がすべて削除され、元に戻せません。退会しますか？,Dein Konto und deine Einstellungen werden endgültig gelöscht. Fortfahren?,Konto i ustawienia zostaną trwale usunięte. Kontynuować?,Votre compte et vos réglages seront définitivement supprimés. Continuer ?
@@ -171,3 +171,4 @@ Safari의 공유 버튼을 누르고 '홈 화면에 추가'를 선택하세요.,
 여러 개 선택,Select multiple,Выбрать несколько,多选,複数選択,Mehrere auswählen,Zaznacz wiele,Sélection multiple
 맵 목록 접기·펴기,Collapse/expand maps,Свернуть/развернуть карты,折叠/展开地图,マップ一覧の折りたたみ,Karten ein-/ausklappen,Zwiń/rozwiń mapy,Replier/déplier les cartes
 전체 목록 접기·펴기,Collapse/expand all species,Свернуть/развернуть все виды,折叠/展开全部鱼种,全魚種一覧の折りたたみ,Alle Arten ein-/ausklappen,Zwiń/rozwiń wszystkie gatunki,Replier/déplier toutes les espèces
+기본 기준점수,Default threshold,Порог по умолчанию,默认阈值,基準スコアの初期値,Standardschwelle,Domyślny próg,Seuil par défaut

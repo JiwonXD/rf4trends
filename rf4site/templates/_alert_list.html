@@ -32,7 +32,7 @@
     <span class="cols"><span>{{ t("트로피") }}</span><span>{{ t("레어") }}</span><span>{{ t("활성도") }}</span></span></div>
   {# 일괄 줄: 스위치는 '보이는 어종이 전부 켜졌는지'를 보여주고, 누르면 보이는 어종 전체를 켜거나 끈다 #}
   <div class="al-row bulk" id="bulk">
-    <span class="nm">{{ t("보이는 어종 모두") }}{{ threshold_input(70) }}</span>
+    <span class="nm">{{ t("모두") }}{{ threshold_input(alert_default) }}</span>
     <span class="cols">{{ switch('a-trophy', '', false) }}{{ switch('a-rare', '', false) }}{{ switch('a-score', '', false) }}</span>
   </div>
   {% for sp, trophy, rare, threshold, fav in rows %}
