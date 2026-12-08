@@ -19,7 +19,8 @@ const DEVS = [['pc', { width: 1440, height: 900 }], ['m', { width: 390, height: 
     await ctx.addCookies([{ name: 'rf4_language', value: lang, url: BASE }]);
     const p = await ctx.newPage();
     await p.goto(BASE + '/'); await p.waitForLoadState('networkidle');
-    const imgs = ['intro', 'species', 'me', 'alerts'];
+    await p.addStyleTag({ content: '.tour-x { visibility: hidden; }' });   // 팝업 닫기 버튼이 이미지에 찍히지 않게
+    const imgs = ['intro', 'species', 'me', 'alerts', 'app'];
     for (let k = 0; k < imgs.length; k++) {
       await p.waitForFunction(() => [...document.querySelectorAll('.tour-stage img')].every(i => i.complete));
       await p.waitForTimeout(400);   // 넘김 애니메이션이 끝날 때까지
