@@ -1100,6 +1100,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 브라우저로 끌기·새로고침 후 유지·접기 확인, 8개 언어·폭 1024~2560px 겹침 검사.
 - **파일**: rf4site/templates/dashboard.html, rf4site/ui_translations.csv
 
+`[코드버그]` **내 어종 맵 알약에서 일부 어종만 나오던 문제 수정(D-102)**
+
+- 맵 알약을 켜면 그 맵에 사는 내 어종이 전부 나옴(대표 맵이 달라도, 비활성이어도).
+- 점수·미끼·건수는 그 맵 기준으로 바뀌고, 활성 어종이 점수순으로 위, 비활성은 흐리게 아래.
+- 알약 목록도 내 어종이 사는 맵 전부로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 샘플 데이터에서 곰 호수 결과가 전체 맵 필터와 같음을 확인.
+- **파일**: rf4site/templates/dashboard.html
+
 ---
 
 ## 부록 — 운영 환경
