@@ -156,8 +156,14 @@
   .mcol .lib-head h2 { font-size: 26px; }
   /* 내 어종 맵 토글(D-96): 제목 옆 빈 자리에 내 어종에 있는 맵마다 알약 하나. 켠 맵들만 보이고, 다 끄면 전부 */
   .mcol .lib-head { align-items: center; gap: 16px; }
-  .mwb { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }   /* 제목 오른쪽 남는 폭 전부가 알약 자리 — 맵 이름 길이(언어)에 따라 그 안에서 줄바꿈 */
-  .mwb .chip { padding: 5px 12px; font-size: 13px; }
+  .mwb { flex: 1; min-width: 0; margin-bottom: -6px; }   /* 제목 오른쪽 남는 폭 전부가 알약 자리 — 맵 이름 길이(언어)에 따라 그 안에서 줄바꿈 */
+  .mwb .chip { display: inline-block; vertical-align: top; max-width: min(140px, 100%); overflow: hidden; text-overflow: ellipsis; margin: 0 6px 6px 0; padding: 5px 12px; font-size: 13px; }   /* 긴 맵 이름은 … 로(한국어는 다 들어가는 폭) */
+  .mwb .chip.drag { opacity: .4; }
+  /* 맵 목록 접기·펴기(D-100): 알약 영역 오른쪽 위 화살표 하나(float라 아래 줄 알약은 그 밑까지 채운다). 접으면 첫 줄만 */
+  .mfold { float: right; display: grid; place-items: center; width: 30px; height: 30px; margin: 0 -6px 6px 6px; border: 0; border-radius: 999px; background: none; color: var(--faint); cursor: pointer; }
+  .mfold svg.i { width: 18px; height: 18px; transition: transform .15s; }
+  .mfold[aria-expanded="false"] svg.i { transform: rotate(180deg); }
+  .mwb.fold { overflow: hidden; }
   .lib:not(.mcol) .lib-head h2 { font-size: 18px; }
   .lib:not(.mcol) { background: none; padding-left: 0; padding-right: 0; }
   .lib:not(.mcol) #lq { background: var(--surface); }
@@ -293,7 +299,7 @@
     {% endif %}
   </section>
   <section class="lib mcol">
-    <div class="lib-head"><h2>{{ t("내 어종") }}</h2>{% if username and cards %}<span class="mwb" role="group" aria-label="{{ t('맵으로 거르기') }}"></span>{% endif %}</div>
+    <div class="lib-head"><h2>{{ t("내 어종") }}</h2>{% if username and cards %}<span class="mwb" role="group" aria-label="{{ t('맵으로 거르기') }}"><button type="button" class="mfold tap" aria-expanded="true" aria-label="{{ t('맵 목록 접기·펴기') }}"><svg class="i" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button></span>{% endif %}</div>
     {% if not username %}
     <p class="notice"><a href="/login">{{ t("로그인") }}</a>{{ t("하면 선호 어종만 모아볼 수 있어요.") }}</p>
     {% elif cards %}
@@ -314,6 +320,25 @@
   const pc = matchMedia('(min-width: 1024px)');   // PC는 왼쪽이 늘 전체, 내 어종은 가운데 열(D-79)
   let want = '', wb = '', scope = scopes.length && !pc.matches ? 'mine' : 'all';
   const mwb = document.querySelector('.mwb'), mon = new Set();   // 내 어종 맵 토글(D-96): 켠 맵들
+  {% set morder = ['모기 호수', '엘크 호수', '굽이치는 개울', '올드 버그 호수', '벨라야 강', '쿠오리 호수', '곰 호수', '볼호프 강', '세베르스키 도네츠 강', '수라 강', '라도가 호수', '엠버 호수', '라도가 군도', '악투바 강', '카퍼 호수', '니즈냐야 퉁구스카 강', '야마 강', '노르웨이 해'] %}const MKO = {{ morder | tojson }}, MORDER = [{% for w in morder %}{{ tr_name('waterbodies', w) | tojson }}, {% endfor %}];   // 인게임 맵 순서(D-99)
+  // 사용자가 알약을 끌어 바꾼 순서(D-100): 이 브라우저에 맵 원문 이름으로 저장(언어를 바꿔도 유지). 없으면 인게임 순서
+  const mkey = m => { const i = MORDER.indexOf(m); return i < 0 ? m : MKO[i]; };
+  let msaved = JSON.parse(localStorage.getItem('mwbOrder') || '[]');
+  if (mwb) mwb.addEventListener('dragover', e => {   // 끄는 동안 놓일 자리로 바로 옮겨 보여준다
+    const d = mwb.drag, t = e.target.closest('.chip');
+    if (!d) return;
+    e.preventDefault();
+    if (!t || t === d) return;
+    const kids = [...mwb.querySelectorAll('.chip')];
+    mwb.insertBefore(d, kids.indexOf(d) < kids.indexOf(t) ? t.nextSibling : t);
+  });
+  const mfold = document.querySelector('.mfold');   // 접기·펴기(D-100): 이 브라우저에 기억
+  if (mfold) {
+    const fold = on => { mwb.classList.toggle('fold', on); mfold.setAttribute('aria-expanded', !on); };
+    fold(localStorage.getItem('mwbFold') === '1');
+    mfold.addEventListener('click', () => { const on = !mwb.classList.contains('fold'); fold(on); localStorage.setItem('mwbFold', on ? '1' : '0'); apply(); });
+  }
+  const mrank = m => { const k = msaved.indexOf(mkey(m)); if (k >= 0) return k; const i = MORDER.indexOf(m); return msaved.length + (i < 0 ? MORDER.length : i); };
   const ready = {{ scores_ready | tojson }};   // 스토어가 차기 전엔 '전체'에 내 어종만 있어, 그 사이엔 집계 중으로 보여준다
   const apply = () => {
     scopes.forEach(b => b.classList.toggle('on', b.dataset.scope === scope));
@@ -332,18 +357,27 @@
     if (allwait) allwait.style.display = wait ? 'block' : 'none';
     let mine = 0;
     const mrows = [...document.querySelectorAll('#mcards .row')], mw = r => (r.querySelector('.wb') || {}).textContent || '';
-    if (mwb) {   // 맵 알약은 지금 내 어종에 있는 맵만, 이름순(즐겨찾기가 바뀌어도 자리가 뒤섞이지 않게)
-      const maps = [...new Set(mrows.filter(r => r.dataset.mine === '1').map(mw).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    if (mwb) {   // 맵 알약은 지금 내 어종에 있는 맵만, 사용자가 끌어 정한 순서 → 인게임 순서(즐겨찾기가 바뀌어도 자리가 뒤섞이지 않게). 목록에 없는 새 맵은 뒤에 이름순
+      const maps = [...new Set(mrows.filter(r => r.dataset.mine === '1').map(mw).filter(Boolean))].sort((a, b) => mrank(a) - mrank(b) || a.localeCompare(b));
       mon.forEach(m => { if (!maps.includes(m)) mon.delete(m); });
-      mwb.innerHTML = '';
+      mwb.querySelectorAll('.chip').forEach(x => x.remove());
       maps.forEach(m => {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'chip tap' + (mon.has(m) ? ' on' : ''); b.textContent = m;
+        b.type = 'button'; b.className = 'chip tap' + (mon.has(m) ? ' on' : ''); b.textContent = m; b.title = m;
         b.setAttribute('aria-pressed', mon.has(m));
         b.addEventListener('click', () => { mon.has(m) ? mon.delete(m) : mon.add(m); apply(); });
+        b.draggable = true;
+        b.addEventListener('dragstart', e => { e.dataTransfer.effectAllowed = 'move'; mwb.drag = b; setTimeout(() => b.classList.add('drag')); });
+        b.addEventListener('dragend', () => {
+          b.classList.remove('drag'); mwb.drag = null;
+          const now = [...mwb.querySelectorAll('.chip')].map(x => mkey(x.textContent));
+          msaved = [...now, ...[...msaved, ...MKO].filter((k, i, all) => !now.includes(k) && all.indexOf(k) === i)];
+          localStorage.setItem('mwbOrder', JSON.stringify(msaved));
+        });
         mwb.appendChild(b);
       });
     }
+    if (mwb && mwb.querySelector('.chip')) mwb.style.maxHeight = mwb.classList.contains('fold') ? mwb.querySelector('.chip').offsetHeight + 'px' : '';
     mrows.forEach(r => { const show = r.dataset.mine === '1' && (!mon.size || mon.has(mw(r))); r.style.display = show ? '' : 'none'; if (show) mine++; });
     const mnone = document.getElementById('mnone');
     if (mnone) mnone.style.display = mine ? 'none' : 'block';
