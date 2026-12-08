@@ -34,7 +34,17 @@ a.cell::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 
 .cell.tap:active, button.cell:active { transform: none; opacity: 1; background: var(--press, var(--surface-2)); }
 .cell .seg { margin-left: auto; }
 .cell .a-th { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 14px; color: var(--muted); }
-.cell .a-th input { flex: none; width: 52px; height: 32px; padding: 0 4px; font-size: 15px; font-weight: 700; text-align: center; background: var(--surface-2); border-radius: 8px; }
+.cell .a-th input { flex: none; width: 40px; height: 32px; padding: 0; font-size: 15px; font-weight: 700; text-align: center; background: var(--surface-2); border-radius: 8px; }
+.cell .a-th input::-webkit-inner-spin-button, .cell .a-th input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.cell .a-th input { -moz-appearance: textfield; appearance: textfield; }
+/* 6h | 24h — 누르면 바로 바뀌고 바탕이 미끄러진다(D-109). 바탕은 .thumb 하나, 글자는 그 위 */
+#ap-win .seg { position: relative; }
+#ap-win .seg a { position: relative; z-index: 1; transition: color .25s; cursor: pointer; }
+#ap-win .seg a.on { background: none; box-shadow: none; }
+#ap-win .seg .thumb { position: absolute; top: 3px; bottom: 3px; left: 0; border-radius: 999px; background: var(--text); transition: transform .25s ease, width .25s ease; }
+@media (max-width: 759px) {
+  #ap-win .seg .thumb { top: 2px; bottom: 2px; border-radius: 7px; background: var(--seg-on); box-shadow: 0 3px 8px rgba(0,0,0,.12), 0 3px 1px rgba(0,0,0,.04); }
+}
 .cell .a-ok { height: 32px; padding: 0 10px; margin-left: 2px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 700; background: var(--accent); color: var(--on-accent); cursor: pointer; }
 .cell .a-ok:disabled { background: var(--surface-2); color: var(--faint); cursor: default; }
 .flash { font-size: 14px; padding: 11px 14px; border-radius: 12px; margin-bottom: 14px; font-weight: 600; }
@@ -94,7 +104,7 @@ a.cell::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 
 
 <div class="grp">
   {# 리더보드 노출 — 스위치 모양의 전송 버튼. 누르면 반대 상태로 저장 #}
-  <form class="cell" method="post" action="/me/visibility">
+  <form class="cell" method="post" action="/me/visibility" onsubmit="const b = this.querySelector('.aw'); b.setAttribute('aria-checked', b.classList.toggle('on'))">{# 스위치 먼저(D-109), 저장 뒤 화면을 새로 받음 #}
     <span class="k">{{ t("리더보드 노출") }}</span>
     <input type="hidden" name="visible" value="{{ '0' if leaderboard_visible else '1' }}">
     <button type="submit" class="aw{{ ' on' if leaderboard_visible }}" role="switch" aria-checked="{{ 'true' if leaderboard_visible else 'false' }}" aria-label="{{ t('리더보드 노출') }}">
@@ -113,7 +123,7 @@ a.cell::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 
   </div>
   {# 활성도 알림이 보는 시간창·기본 기준점수(D-107) #}
   <div class="cell" id="ap-win"><span class="k">{{ "활성도 점수 기준" if lang == "ko" else t("활성도 알림 시간창") }}</span>{# 같은 한국어를 홈 부제가 다른 뜻으로 번역해 키를 따로 둔다 #}
-    <nav class="seg"><a class="tap{{ ' on' if alert_prefs[0] == '6h' }}" data-w="6h">6h</a><a class="tap{{ ' on' if alert_prefs[0] == 'today' }}" data-w="today">24h</a></nav></div>
+    <nav class="seg"><span class="thumb"></span><a class="tap{{ ' on' if alert_prefs[0] == '6h' }}" data-w="6h">6h</a><a class="tap{{ ' on' if alert_prefs[0] == 'today' }}" data-w="today">24h</a></nav></div>
   <div class="cell" id="ap-th"><span class="k">{{ t("기본 기준점수") }}</span>
     <span class="a-th"><input type="number" min="1" max="100" step="1" aria-label="{{ t('기본 기준점수') }}" value="{{ '%g' % alert_prefs[1] }}">{{ t("점 이상") }}<button type="button" class="a-ok tap" disabled>{{ t("확인") }}</button></span></div>
   <a class="cell tap" href="/onboarding?mode=alert"><span class="k">{{ t("어종별 알림 설정") }}</span></a>
@@ -124,19 +134,37 @@ a.cell::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 
 (() => {
   const msg = document.getElementById('push-msg');
   const save = async (body) => {
-    const res = await fetch('/api/alert-prefs', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+    const res = await fetch('/api/alert-prefs', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)})
+      .catch(() => ({ok: false, json: async () => ({})}));
     const data = await res.json().catch(() => ({}));
     msg.textContent = res.ok ? '' : (data.error || {{ t("저장에 실패했습니다.") | tojson }});
     return res.ok;
   };
-  const segs = document.querySelectorAll('#ap-win .seg a');
+  const segs = document.querySelectorAll('#ap-win .seg a'), thumb = document.querySelector('#ap-win .thumb');
+  // 바탕을 켠 칸 자리로. 저장은 뒤에서 하고, 실패하면 원래 칸으로 되돌린다
+  const pick = (a) => {
+    segs.forEach((x) => x.classList.toggle('on', x === a));
+    thumb.style.width = a.offsetWidth + 'px';
+    thumb.style.transform = `translateX(${a.offsetLeft}px)`;
+  };
+  thumb.style.transition = 'none';
+  pick(document.querySelector('#ap-win .seg a.on'));
+  thumb.offsetWidth; thumb.style.transition = '';
   segs.forEach((a) => a.addEventListener('click', async () => {
-    if (a.classList.contains('on')) return;
-    if (await save({window: a.dataset.w})) segs.forEach((x) => x.classList.toggle('on', x === a));
+    const prev = document.querySelector('#ap-win .seg a.on');
+    if (a === prev) return;
+    pick(a);
+    if (!(await save({window: a.dataset.w}))) pick(prev);
   }));
   const num = document.querySelector('#ap-th input'), ok = document.querySelector('#ap-th .a-ok');
   let saved = num.value;
-  const saveTh = async () => { if (await save({threshold: Number(num.value)})) { saved = num.value; ok.disabled = true; } };
+  // 확인: 바로 꺼지고(D-109), 실패하면 다시 켜진다
+  const saveTh = async () => {
+    const value = num.value;
+    ok.disabled = true;
+    if (await save({threshold: Number(value)})) saved = value;
+    else ok.disabled = num.value === saved;
+  };
   num.addEventListener('input', () => { ok.disabled = num.value === saved; });
   num.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); saveTh(); } });
   ok.addEventListener('click', saveTh);
@@ -168,6 +196,8 @@ a.cell::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px 
   render();
   btn.addEventListener('click', async () => {
     msg.textContent = '';
+    btn.classList.toggle('on', !sub);   // 스위치 먼저(D-109). 끝나면 render()가 실제 구독 상태로 맞춘다(실패하면 되돌아감)
+    btn.setAttribute('aria-checked', !sub);
     try {
       if (sub) {
         await save(sub, 'DELETE');

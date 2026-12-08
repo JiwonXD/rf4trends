@@ -138,17 +138,20 @@ document.querySelectorAll('button.star').forEach(btn => {
   btn.addEventListener('click', async () => {
     const on = btn.dataset.on === '1';
     const method = on ? 'DELETE' : 'POST';
-    const res = await fetch('/api/favorites/' + encodeURIComponent(btn.dataset.name), { method });
-    if (res.status === 401) { location.href = '/login'; return; }  // 비로그인(D-58)
-    if (!res.ok) return;
-    btn.dataset.on = on ? '0' : '1';
-    btn.textContent = on ? '☆' : '★';
-    const ar = [...document.querySelectorAll('.al-row.abtns')].find(r => r.dataset.species === btn.dataset.name);   // 알림 모드 목록에도 반영
-    if (ar) { ar.dataset.fav = on ? '0' : '1'; const a = ar.querySelector('.nm a'); a.querySelector('.star')?.remove(); if (!on) a.insertAdjacentHTML('beforeend', '<span class="star">★</span>'); }
-    const n = parseInt(countEl.textContent) + (on ? -1 : 1);
-    countEl.textContent = n;
-    goEl.style.opacity = n ? '' : '.4';
-    goEl.style.pointerEvents = n ? '' : 'none';
+    const set = (v) => {
+      btn.dataset.on = v ? '1' : '0';
+      btn.textContent = v ? '★' : '☆';
+      const ar = [...document.querySelectorAll('.al-row.abtns')].find(r => r.dataset.species === btn.dataset.name);   // 알림 모드 목록에도 반영
+      if (ar) { ar.dataset.fav = v ? '1' : '0'; const a = ar.querySelector('.nm a'); a.querySelector('.star')?.remove(); if (v) a.insertAdjacentHTML('beforeend', '<span class="star">★</span>'); }
+      const n = parseInt(countEl.textContent) + (v ? 1 : -1);
+      countEl.textContent = n;
+      goEl.style.opacity = n ? '' : '.4';
+      goEl.style.pointerEvents = n ? '' : 'none';
+    };
+    set(!on);   // 화면 먼저(D-109), 실패하면 되돌림
+    const res = await fetch('/api/favorites/' + encodeURIComponent(btn.dataset.name), { method }).catch(() => null);
+    if (res && res.status === 401) { location.href = '/login'; return; }  // 비로그인(D-58)
+    if (!res || !res.ok) set(on);
   });
 });
 </script>

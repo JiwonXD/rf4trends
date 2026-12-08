@@ -508,15 +508,17 @@
     const range = e.shiftKey && last && last.list === list && j >= 0 ? rows.slice(Math.min(i, j), Math.max(i, j) + 1) : [r];
     const to = range.length > 1 ? last.to : r.dataset.mine === '1' ? '0' : '1';
     last = { list, row: r, to };
-    const done = await Promise.all(range.filter(x => x.dataset.mine !== to).map(async x => {
-      const res = await fetch('/api/favorites/' + encodeURIComponent(x.dataset.sp), { method: to === '1' ? 'POST' : 'DELETE' });
-      if (res.ok) mark(x.dataset.sp, to);
-      return res.ok;
-    }));
-    if (!done.includes(true)) return;
+    // 화면 먼저 바꾸고 서버 요청은 뒤에서(D-109). 실패한 어종만 원래대로 되돌림
+    const sps = range.filter(x => x.dataset.mine !== to).map(x => x.dataset.sp);
+    if (!sps.length) return;
+    sps.forEach(sp => mark(sp, to));
     star.classList.add('pop');
     setTimeout(() => star.classList.remove('pop'), 150);
     setTimeout(apply, to === '0' ? 250 : 0);
+    const ok = await Promise.all(sps.map(sp => fetch('/api/favorites/' + encodeURIComponent(sp), { method: to === '1' ? 'POST' : 'DELETE' }).then(res => res.ok, () => false)));
+    if (ok.every(Boolean)) return;
+    sps.forEach((sp, n) => { if (!ok[n]) mark(sp, to === '1' ? '0' : '1'); });
+    apply();
   });
   // Shift+클릭이 줄 사이 글자를 선택하지 않게
   document.querySelector('.dash').addEventListener('mousedown', e => { if (e.shiftKey && e.target.closest('.fav')) e.preventDefault(); });
@@ -655,8 +657,9 @@
     if (e.target.closest('.swipe-fav')) {
       const t = layer.row;
       const on = t.dataset.mine === '1';
-      const res = await fetch('/api/favorites/' + encodeURIComponent(t.dataset.sp), { method: on ? 'DELETE' : 'POST' });
-      if (!res.ok) return;
+      // 화면 먼저 바꾸고 서버 요청은 뒤에서(D-109). 실패하면 별만 되돌림
+      fetch('/api/favorites/' + encodeURIComponent(t.dataset.sp), { method: on ? 'DELETE' : 'POST' })
+        .then(res => res.ok, () => false).then(ok => { if (!ok) { mark(t.dataset.sp, on ? '1' : '0'); if (layer.row === t) layer.dataset.on = on ? '1' : '0'; apply(); } });
       mark(t.dataset.sp, layer.dataset.on = on ? '0' : '1');
       layer.classList.add('pop');
       setTimeout(() => layer.classList.remove('pop'), 150);
