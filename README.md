@@ -1116,6 +1116,13 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 샘플 데이터에서 곰 호수 결과가 전체 맵 필터와 같음을 확인.
 - **파일**: rf4site/templates/dashboard.html
 
+`[기능추가]` **PC 홈 내 어종 줄 두 줄 배치(D-103)**
+
+- 1줄에 이름·수역과 점수, 2줄에 미끼와 트로피·일반 건수가 나와 줄 높이가 줄어듦.
+- 즐겨찾기 별 자리는 그대로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1920 라이트·다크 전후 캡처(샘플 아이콘).
+- **파일**: rf4site/templates/dashboard.html
+
 ---
 
 ## 부록 — 운영 환경
