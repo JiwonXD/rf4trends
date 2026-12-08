@@ -5,7 +5,10 @@
 # PC(tools/mlenv)에서만 하고 결과(트리 구조 + 인코딩 표)를 순수 데이터로 내보낸다.
 # 런타임(rf4site/model.py)은 이 JSON만 읽고 numpy/sklearn 없이 추론한다.
 #
-# 실행: tools/mlenv/Scripts/python.exe tools/train_model.py "C:\\경로\\rf4.db"
+# 실행: tools/mlenv/Scripts/python.exe tools/train_model.py "C:\\경로\\rf4.db" [--force]
+#   DB만 새 것으로 바꿔 같은 명령을 다시 돌리면 된다(D-98). 덮어쓰기 전에 지금 모델과
+#   새 모델을 "지금 모델 학습 이후에 쌓인 제보"로 비교하고, 새 모델이 더 낮으면
+#   model_data.json을 그대로 둔다(--force면 그래도 씀). 되돌리기는 git checkout.
 
 import json
 import sqlite3
@@ -19,6 +22,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.metrics import accuracy_score
 import numpy as np
+import pandas as pd
 
 # 순서형 클래스 인덱스: 0=비활성 1=탐색(구 불명) 2=활성 3=강한 활성.
 # 모델 산출물엔 라벨 텍스트를 담지 않는다 — 인덱스↔표시문구 매핑은 scoring.py가 소유.
@@ -40,6 +44,10 @@ MIN_SAMPLES_LEAF = 5
 MAX_FEATURES = 0.3
 CRITERION = "entropy"
 
+# 관리자 제보 가중치(D-98) — 관리자 라벨을 일반 유저 라벨의 몇 배로 볼지.
+# source가 NULL인 옛 라벨은 라벨이 관리자 전용이던 시절(D-24~D-33 이전)분이라 관리자로 친다.
+ADMIN_WEIGHT = 5
+
 OUT_PATH = Path(__file__).parent.parent / "rf4site" / "model_data.json"
 
 
@@ -48,7 +56,6 @@ def load(db_path):
     rows = conn.execute("SELECT * FROM labels").fetchall()
     cols = [d[0] for d in conn.execute("SELECT * FROM labels LIMIT 1").description]
     conn.close()
-    import pandas as pd
     df = pd.DataFrame(rows, columns=cols)
     df = df[df["window"] != "3d"]
     df = df[df["label"].isin(LABEL_TO_IDX)].copy()
@@ -74,8 +81,22 @@ def export_tree(tree):
     }
 
 
+def old_model_preds(df):
+    """덮어쓰기 전의 운영 모델(model_data.json)로 각 라벨을 예측 — 추론은 rf4site/model.py
+    그대로(태블릿과 같은 경로). 반환: (예측 클래스 배열, 그 모델의 trained_at)."""
+    sys.path.insert(0, str(OUT_PATH.parent))
+    import model
+    preds = []
+    for _, r in df[FEATURE_ORDER].iterrows():
+        feats = {c: (None if pd.isna(v) else v) for c, v in r.items()}
+        preds.append(int(np.argmax(model.predict_proba(feats))))
+    return np.array(preds), model._load()["trained_at"]
+
+
 def main():
-    db = sys.argv[1] if len(sys.argv) > 1 else r"C:\Users\jiwon\Desktop\rf4.db"
+    args = [a for a in sys.argv[1:] if a != "--force"]
+    force = "--force" in sys.argv
+    db = args[0] if args else r"C:\Users\jiwon\Desktop\rf4.db"
     df = load(db)
     y = df["y"].to_numpy()
     X = df[FEATURE_ORDER].copy()
@@ -91,17 +112,37 @@ def main():
         min_samples_leaf=MIN_SAMPLES_LEAF, max_features=MAX_FEATURES,
         criterion=CRITERION, random_state=SEED, n_jobs=-1)
     cv = StratifiedKFold(n_splits=5, shuffle=True, random_state=SEED)
-    pred = cross_val_predict(rf_cv, X, y, cv=cv)
+    w = np.where(df["source"].isin(["user"]), 1.0, ADMIN_WEIGHT)
+    print(f"[제보] 관리자 {int((w > 1).sum())}건(×{ADMIN_WEIGHT}) · 유저 {int((w == 1).sum())}건")
+    pred = cross_val_predict(rf_cv, X, y, cv=cv, params={"sample_weight": w})
     acc = accuracy_score(y, pred)
     adj = float(np.mean(np.abs(pred - y) <= 1))
     print(f"[학습 전 검증] 표본 {len(df)}건, 정확도 {acc:.3f}, 인접(±1)정확도 {adj:.3f}")
+
+    # 지금 모델 vs 새 모델 — 지금 모델이 학습 때 못 본 제보(그 trained_at 이후)만으로 비교.
+    # 새 모델 쪽은 위 교차검증 예측이라 그 제보도 학습에 안 쓰인 상태 → 같은 조건.
+    old_pred, old_at = old_model_preds(df)
+    new = (df["labeled_at"] > old_at).to_numpy()
+    if new.any():
+        yn = y[new]
+        old_acc = accuracy_score(yn, old_pred[new])
+        new_acc = accuracy_score(yn, pred[new])
+        print(f"[비교] 지금 모델({old_at} UTC 학습) 이후 제보 {new.sum()}건 "
+              f"(라벨별 {np.bincount(yn, minlength=4).tolist()} — 비활성·탐색·활성·강한 활성)")
+        print(f"  지금 모델: 정확도 {old_acc:.3f}, 인접(±1)정확도 {np.mean(np.abs(old_pred[new] - yn) <= 1):.3f}")
+        print(f"  새 모델  : 정확도 {new_acc:.3f}, 인접(±1)정확도 {np.mean(np.abs(pred[new] - yn) <= 1):.3f}")
+        if new_acc < old_acc and not force:
+            print("[보류] 새 모델이 더 낮아 model_data.json을 그대로 둠 (그래도 쓰려면 --force)")
+            return
+    else:
+        print(f"[비교] 지금 모델({old_at} UTC 학습) 이후 새 제보가 없음 — 비교 없이 진행")
 
     # 전체 데이터로 최종 모델 학습 (export용)
     rf = RandomForestClassifier(
         n_estimators=N_ESTIMATORS, max_depth=MAX_DEPTH,
         min_samples_leaf=MIN_SAMPLES_LEAF, max_features=MAX_FEATURES,
         criterion=CRITERION, random_state=SEED, n_jobs=-1)
-    rf.fit(X, y)
+    rf.fit(X, y, sample_weight=w)
 
     categories = {
         col: {cat: int(code) for code, cat in enumerate(cats)}
