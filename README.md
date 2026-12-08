@@ -1153,6 +1153,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 6h 선택 시 24h 점수 변화로는 알림 없고 6h 점수가 넘을 때 알림, 기본 기준점수가 꺼진 어종 칸에 채워짐을 테스트. 모바일·PC 라이트·다크 캡처.
 - **파일**: rf4site/push.py, rf4site/app.py, rf4site/auth.py, rf4site/templates/me.html, rf4site/templates/_alert_buttons.html, rf4site/templates/_alert_list.html, rf4site/ui_translations.csv, tools/test_app.py
 
+`[버그수정]` **홈 첫 화면 깜빡임 제거(D-108)**
+
+- PC에서 전체 목록을 접어 뒀으면 처음부터 접힌 채로 그려짐(전엔 잠깐 펼쳐졌다 접힘).
+- 내 어종 목록이 처음부터 즐겨찾기한 어종만 보여줌(전엔 전 어종이 잠깐 보였다 줄어듦, PC·모바일).
+- 자동 새로고침 때 거르기·스크롤이 되살아날 때까지 이전 화면이 그대로 보임.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. HTML을 대시보드 스크립트 직전에서 1.5초 멈춰 보내는 프록시로 첫 화면을 고치기 전·후 캡처(PC·모바일), 자동 새로고침 복원은 복원 전 숨김·복원 뒤 거르기 적용을 확인.
+- **파일**: rf4site/templates/dashboard.html, rf4site/templates/_app_head.html, rf4site/templates/_app_script.html
+
 ---
 
 ## 부록 — 운영 환경
