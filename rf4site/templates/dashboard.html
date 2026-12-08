@@ -154,6 +154,10 @@
 /* PC 전체는 사이드 목록, 내 어종이 메인(D-81): 전체는 좁게·카드 바탕 없이·한 줄(아이콘·이름·수역·점수·별), 미끼·건수는 상세에서 */
 @media (min-width: 1024px) {
   .mcol .lib-head h2 { font-size: 26px; }
+  /* 내 어종 맵 토글(D-96): 제목 옆 빈 자리에 내 어종에 있는 맵마다 알약 하나. 켠 맵들만 보이고, 다 끄면 전부 */
+  .mcol .lib-head { align-items: center; gap: 16px; }
+  .mwb { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }   /* 제목 오른쪽 남는 폭 전부가 알약 자리 — 맵 이름 길이(언어)에 따라 그 안에서 줄바꿈 */
+  .mwb .chip { padding: 5px 12px; font-size: 13px; }
   .lib:not(.mcol) .lib-head h2 { font-size: 18px; }
   .lib:not(.mcol) { background: none; padding-left: 0; padding-right: 0; }
   .lib:not(.mcol) #lq { background: var(--surface); }
@@ -289,7 +293,7 @@
     {% endif %}
   </section>
   <section class="lib mcol">
-    <div class="lib-head"><h2>{{ t("내 어종") }}</h2></div>
+    <div class="lib-head"><h2>{{ t("내 어종") }}</h2>{% if username and cards %}<span class="mwb" role="group" aria-label="{{ t('맵으로 거르기') }}"></span>{% endif %}</div>
     {% if not username %}
     <p class="notice"><a href="/login">{{ t("로그인") }}</a>{{ t("하면 선호 어종만 모아볼 수 있어요.") }}</p>
     {% elif cards %}
@@ -309,6 +313,7 @@
   const q = document.getElementById('lq');
   const pc = matchMedia('(min-width: 1024px)');   // PC는 왼쪽이 늘 전체, 내 어종은 가운데 열(D-79)
   let want = '', wb = '', scope = scopes.length && !pc.matches ? 'mine' : 'all';
+  const mwb = document.querySelector('.mwb'), mon = new Set();   // 내 어종 맵 토글(D-96): 켠 맵들
   const ready = {{ scores_ready | tojson }};   // 스토어가 차기 전엔 '전체'에 내 어종만 있어, 그 사이엔 집계 중으로 보여준다
   const apply = () => {
     scopes.forEach(b => b.classList.toggle('on', b.dataset.scope === scope));
@@ -326,7 +331,20 @@
     const allwait = document.getElementById('allwait');
     if (allwait) allwait.style.display = wait ? 'block' : 'none';
     let mine = 0;
-    document.querySelectorAll('#mcards .row').forEach(r => { r.style.display = r.dataset.mine === '1' ? '' : 'none'; if (r.dataset.mine === '1') mine++; });
+    const mrows = [...document.querySelectorAll('#mcards .row')], mw = r => (r.querySelector('.wb') || {}).textContent || '';
+    if (mwb) {   // 맵 알약은 지금 내 어종에 있는 맵만, 이름순(즐겨찾기가 바뀌어도 자리가 뒤섞이지 않게)
+      const maps = [...new Set(mrows.filter(r => r.dataset.mine === '1').map(mw).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+      mon.forEach(m => { if (!maps.includes(m)) mon.delete(m); });
+      mwb.innerHTML = '';
+      maps.forEach(m => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'chip tap' + (mon.has(m) ? ' on' : ''); b.textContent = m;
+        b.setAttribute('aria-pressed', mon.has(m));
+        b.addEventListener('click', () => { mon.has(m) ? mon.delete(m) : mon.add(m); apply(); });
+        mwb.appendChild(b);
+      });
+    }
+    mrows.forEach(r => { const show = r.dataset.mine === '1' && (!mon.size || mon.has(mw(r))); r.style.display = show ? '' : 'none'; if (show) mine++; });
     const mnone = document.getElementById('mnone');
     if (mnone) mnone.style.display = mine ? 'none' : 'block';
   };
