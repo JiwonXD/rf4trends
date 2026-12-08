@@ -1161,6 +1161,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. HTML을 대시보드 스크립트 직전에서 1.5초 멈춰 보내는 프록시로 첫 화면을 고치기 전·후 캡처(PC·모바일), 자동 새로고침 복원은 복원 전 숨김·복원 뒤 거르기 적용을 확인.
 - **파일**: rf4site/templates/dashboard.html, rf4site/templates/_app_head.html, rf4site/templates/_app_script.html
 
+`[개선]` **버튼 즉시 반응 + 6h/24h 미끄러짐 + 점수 칸 정리(D-109)**
+
+- 즐겨찾기 별·알림 스위치·내 정보 설정이 누르는 순간 바뀌고, 서버 저장이 실패하면 원래대로 돌아감.
+- 내 정보 6h | 24h를 누르면 바탕이 옆 칸으로 미끄러짐.
+- 활성도 기준점수 칸이 숫자 폭에 맞게 좁아지고 숫자가 가운데로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 서버 응답을 1.5초 늦추거나 실패시키는 브라우저 테스트로 즉시 반영·실패 시 되돌림 확인(홈 줄 별·상세 즐겨찾기·어종 탭 별·알림 스위치·모두 줄·6h/24h). PC·모바일 라이트·다크 캡처.
+- **파일**: rf4site/templates/me.html, rf4site/templates/_alert_buttons.html, rf4site/templates/_alert_list.html, rf4site/templates/dashboard.html, rf4site/templates/onboarding.html, rf4site/templates/species.html
+
 ---
 
 ## 부록 — 운영 환경

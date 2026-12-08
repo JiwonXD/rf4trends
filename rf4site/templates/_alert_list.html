@@ -87,14 +87,12 @@
     const kind = kinds[i], th = Number(bulkNum.value);
     const shown = visible();
     if (!shown.length) return;
-    const res = await fetch('/api/alert-bulk', {
-      method: 'POST', headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify({kind, on, threshold: th, overwrite, species: shown.map((r) => r.dataset.species)}),
+    // 화면 먼저 바꾸고(D-109) 실패하면 줄마다 원래 상태로 되돌린다
+    const before = shown.map((r) => {
+      const sw = r.querySelectorAll('.aw')[i], box = r.querySelector('.a-th'), input = box.querySelector('input');
+      return {sw, box, input, ok: box.querySelector('.a-ok'), on: sw.classList.contains('on'),
+              value: input.value, saved: input.dataset.saved, okOff: box.querySelector('.a-ok').disabled, hidden: box.hidden};
     });
-    const data = await res.json().catch(() => ({}));
-    msg.style.color = res.ok ? 'var(--ok)' : 'var(--err)';
-    msg.textContent = res.ok ? (overwrite ? {{ t("저장했습니다.") | tojson }} : '') : (data.error || {{ t("저장에 실패했습니다.") | tojson }});
-    if (!res.ok) return;
     shown.forEach((r) => {
       if (kind === 'threshold') {
         const box = r.querySelector('.a-th'), input = box.querySelector('input');
@@ -104,6 +102,19 @@
         box.hidden = !on;
       }
       setSw(r.querySelectorAll('.aw')[i], on);
+    });
+    syncBulk();
+    const res = await fetch('/api/alert-bulk', {
+      method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({kind, on, threshold: th, overwrite, species: shown.map((r) => r.dataset.species)}),
+    }).catch(() => ({ok: false, json: async () => ({})}));
+    const data = await res.json().catch(() => ({}));
+    msg.style.color = res.ok ? 'var(--ok)' : 'var(--err)';
+    msg.textContent = res.ok ? (overwrite ? {{ t("저장했습니다.") | tojson }} : '') : (data.error || {{ t("저장에 실패했습니다.") | tojson }});
+    if (res.ok) return;
+    before.forEach((b) => {
+      setSw(b.sw, b.on);
+      b.input.value = b.value; b.input.dataset.saved = b.saved; b.ok.disabled = b.okOff; b.box.hidden = b.hidden;
     });
     syncBulk();
   };

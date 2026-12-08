@@ -429,11 +429,11 @@ const addfav = document.getElementById('addfav');
 addfav.addEventListener('click', async () => {
   const on = addfav.dataset.on === '1';
   const method = on ? 'DELETE' : 'POST';
-  const res = await fetch('/api/favorites/' + encodeURIComponent({{ name | tojson }}), { method });
-  if (res.status === 401) { location.href = '/login'; return; }  // 비로그인(D-58)
-  if (!res.ok) return;
-  addfav.dataset.on = on ? '0' : '1';
-  addfav.setAttribute('aria-pressed', !on);
+  const set = (v) => { addfav.dataset.on = v ? '1' : '0'; addfav.setAttribute('aria-pressed', v); };
+  set(!on);   // 화면 먼저(D-109), 실패하면 되돌림
+  const res = await fetch('/api/favorites/' + encodeURIComponent({{ name | tojson }}), { method }).catch(() => null);
+  if (res && res.status === 401) { location.href = '/login'; return; }  // 비로그인(D-58)
+  if (!res || !res.ok) set(on);
 });
 </script>
 

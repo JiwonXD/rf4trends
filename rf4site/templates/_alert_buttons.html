@@ -32,9 +32,12 @@
 .a-score-box { display: inline-flex; align-items: flex-end; gap: 6px; }
 .a-th { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--muted); }
 .a-th[hidden] { display: none; }
-.a-th input { width: 46px; height: 28px; padding: 0 4px; font-size: 14px; font-weight: 700; text-align: center; color: var(--text);
+.a-th input { width: 40px; height: 28px; padding: 0; font-size: 14px; font-weight: 700; text-align: center; color: var(--text);
               background: var(--surface-2); border: 0; border-radius: 8px; }
 .a-th input:focus { outline: 2px solid var(--ok); }
+/* 숫자 칸 위아래 화살표를 없애 숫자가 가운데 오게(D-109) */
+.a-th input::-webkit-inner-spin-button, .a-th input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+.a-th input { -moz-appearance: textfield; appearance: textfield; }
 .a-ok { height: 28px; padding: 0 10px; margin-left: 2px; border: 0; border-radius: 8px; font-size: 13px; font-weight: 700;
         background: var(--accent); color: var(--on-accent); cursor: pointer; }
 .a-ok:disabled { background: var(--surface-2); color: var(--faint); cursor: default; }
@@ -51,27 +54,32 @@ document.querySelectorAll('.abtns').forEach((box) => {
   const msg = document.querySelector('.alert-msg');
   const isOn = (el) => el.classList.contains('on');
   num.dataset.saved = num.value;  // 서버에 저장된 점수 — 일괄 적용(_alert_list.html)도 이 값을 맞춘다
-  const save = async () => {
+  // 화면은 먼저 바뀌어 있고(D-109) 실패하면 undo로 되돌린다
+  const save = async (undo) => {
+    const value = num.value;
     const res = await fetch('/api/alerts/' + encodeURIComponent(box.dataset.species), {
       method: 'POST', headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({trophy: isOn(trophy), rare: isOn(rare), threshold: isOn(score) ? Number(num.value) : null}),
-    });
+    }).catch(() => ({ok: false, json: async () => ({})}));
     const data = await res.json().catch(() => ({}));
-    if (res.ok) { num.dataset.saved = num.value; ok.disabled = true; }
+    if (res.ok) num.dataset.saved = value;
+    else undo();
     if (msg) {
       msg.textContent = res.ok ? {{ t("저장했습니다.") | tojson }} : (data.error || {{ t("저장에 실패했습니다.") | tojson }});
       msg.style.color = res.ok ? 'var(--ok)' : 'var(--err)';
     }
   };
-  [trophy, rare, score].forEach((sw) => sw.addEventListener('click', () => {
+  const flip = (sw) => {
     const on = sw.classList.toggle('on');
     sw.setAttribute('aria-checked', on);
     if (sw === score) num.parentElement.hidden = !on;
-    save();
-  }));
+  };
+  [trophy, rare, score].forEach((sw) => sw.addEventListener('click', () => { flip(sw); save(() => flip(sw)); }));
+  // 확인: 바로 꺼지고, 실패하면 다시 켜진다
+  const confirm = () => { ok.disabled = true; save(() => { ok.disabled = num.value === num.dataset.saved; }); };
   num.addEventListener('input', () => { ok.disabled = num.value === num.dataset.saved; });
-  num.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); save(); } });
-  ok.addEventListener('click', save);
+  num.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); confirm(); } });
+  ok.addEventListener('click', confirm);
 });
 </script>
 {%- endmacro %}
