@@ -99,6 +99,7 @@
     setInterval(check, 60000);
     document.addEventListener('visibilitychange', check);
   }
+  document.documentElement.classList.remove('rf4-keep');
 
   if (!app) return;
 

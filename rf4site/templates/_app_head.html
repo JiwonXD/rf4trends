@@ -2,6 +2,8 @@
 <script>
 // 저장된 테마를 그리기 전에 적용(깜빡임 방지). 저장값이 없으면 기기 설정을 따른다.
 try { var th = localStorage.getItem('rf4-theme'); if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th; } catch (e) {}
+// 자동 새로고침(D-89)으로 다시 불러온 화면은 거르기·스크롤을 되살릴 때까지 숨긴다 — 그동안 브라우저가 이전 화면을 그대로 보여준다(D-108)
+try { var kp = JSON.parse(sessionStorage.getItem('rf4-keep')); if (kp && kp.p === location.pathname + location.search) document.documentElement.classList.add('rf4-keep'); } catch (e) {}
 // 화면 전환 방향: 어종 상세로 들어가면 push, 나오면 pop, 탭끼리는 fade (크롬 계열만, 미지원 브라우저는 그냥 이동)
 addEventListener('pagereveal', function (e) {
   try {
@@ -13,6 +15,7 @@ addEventListener('pagereveal', function (e) {
 });
 </script>
 <style>
+html.rf4-keep body { visibility: hidden; }
 /* 상태색 — 다크는 기존 토큰 그대로, 라이트는 같은 색 계열을 진하게(흰 바탕 가독성) */
 :root {
   --bg: #ffffff; --surface: #f4f5f7; --surface-2: #e9ebee; --line: #e3e6ea;
