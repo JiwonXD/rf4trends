@@ -21,7 +21,16 @@ def _read_table(path):
 
 
 def language(request):
-    value = request.cookies.get(COOKIE_NAME, 'ko')
+    value = request.cookies.get(COOKIE_NAME)
+    accept = request.headers.get('accept-language')
+    if value is None and accept:   # 언어를 고른 적 없으면 브라우저 언어 중 지원하는 첫 번째, 없으면 영어(D-112)
+        value = 'en'
+        for part in accept.split(','):
+            code = part.split(';')[0].strip().lower()
+            code = 'zh-CN' if code.startswith('zh') else code.split('-')[0]
+            if code in LANGUAGES:
+                value = code
+                break
     return value if value in LANGUAGES else 'ko'
 
 
