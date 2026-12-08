@@ -1,6 +1,6 @@
 # push.py — 웹 푸시 알림 (D-61)
 # 알림을 켠 어종에 ①트로피·레어 트로피가 새로 잡히거나(D-63) ②활성도가 사용자가 정한 점수를 넘으면
-# 구독한 기기로 알림을 보낸다. 판정은 15분 수집 사이클 끝(app.py _collect_loop)에서 한 번.
+# 구독한 기기로 알림을 보낸다. 판정은 10분 수집 사이클 끝(app.py _collect_loop)에서 한 번.
 #
 # pywebpush를 쓰지 않고 표준(RFC 8291 aes128gcm 암호화 + RFC 8292 VAPID)을 직접 구현한다.
 # pywebpush는 aiohttp에 의존해 Termux(ARM)에서 빌드가 까다롭고 cryptography 최신 버전을
