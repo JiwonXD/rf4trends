@@ -80,7 +80,7 @@
     }
     var busy = function () {
       var a = document.activeElement;
-      return sheet || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector('.qopen, .row.lift, .wbsel.open');
+      return sheet || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector('.qopen, .row.lift, .wbsel.open, .tour');
     };
     var check = function () {
       if (document.hidden) return;
