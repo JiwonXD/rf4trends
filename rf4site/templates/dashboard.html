@@ -124,6 +124,9 @@
   #mcards .row .bt { grid-area: 2 / 2 / 3 / 4; }
   #mcards .row .s2 { grid-area: 2 / 4 / 3 / 5; justify-self: end; white-space: nowrap; }
   #mcards .row:not(.dim) .fav { grid-area: 1 / 5 / 3 / 6; }
+  /* 내 어종 사진 칸 배경 진하기(D-105): 강한 활성 32% > 활성 28% > 탐색은 기본 16% (셋 다 16%일 땐 활성·탐색이 비슷해 보였음) */
+  #mcards .st-strong .sq.pic { background: color-mix(in srgb, var(--s) 32%, var(--surface)); }
+  #mcards .st-active .sq.pic { background: color-mix(in srgb, var(--s) 28%, var(--surface)); }
 }
 .mcol { display: none; }
 .lfold { display: none; }   /* 전체 목록 접기(D-101)는 PC만 */

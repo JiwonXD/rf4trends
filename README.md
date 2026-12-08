@@ -1130,6 +1130,13 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC·모바일 홈·상세 다크 전후 캡처.
 - **파일**: rf4site/templates/_app_head.html, rf4site/templates/base.html
 
+`[기능추가]` **PC 내 어종 사진 칸 배경 단계별 진하기(D-105)**
+
+- 강한 활성·활성 어종의 사진 칸 배경이 더 진해져 탐색과 한눈에 구분됨.
+- 진하기는 강한 활성 > 활성 > 탐색 순서.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 라이트·다크 캡처(단계별 샘플 줄).
+- **파일**: rf4site/templates/dashboard.html
+
 ---
 
 ## 부록 — 운영 환경
