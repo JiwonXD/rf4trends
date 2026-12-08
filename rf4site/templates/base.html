@@ -61,6 +61,7 @@ main { min-width: 0; padding-bottom: 40px; }
     </small>
   </a>
   <div class="controls">
+    {% block head_btn %}{% endblock %}{# 페이지별 헤더 버튼(D-101 홈 전체 목록 접기) #}
     <span class="pc-only">{% include "language.html" %}</span>
     <nav class="seg">
       <a href="?window=6h" class="tap{{ ' on' if window == '6h' }}">6h</a>

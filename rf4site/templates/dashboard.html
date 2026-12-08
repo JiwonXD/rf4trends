@@ -3,6 +3,7 @@
 {% block body_attrs %} data-live="{{ score_stamp() }}"{% endblock %}
 {% block tab %}home{% endblock %}
 {% block parent %}{% endblock %}
+{% block head_btn %}{% if has_data and cards %}<button type="button" class="icon-btn tap lfold" aria-expanded="true" aria-label="{{ t('전체 목록 접기·펴기') }}" title="{{ t('전체 목록 접기·펴기') }}"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>{% endif %}{% endblock %}
 {% block head %}
 <style>
 .dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 32px; }
@@ -115,8 +116,10 @@
   #mcards .row::before { content: ''; position: absolute; left: 4px; top: 10px; bottom: 10px; width: 4px; border-radius: 2px; background: var(--s); }
   :is(#cards, #mcards) .row:not(.dim) .fav { grid-area: 1 / 5 / 4 / 6; }
   :is(#cards, #mcards) .row .bt i { display: none; }
+  #mcards .row .bt { color: var(--text); }   /* 내 어종은 미끼도 이름과 같은 색으로 또렷하게(D-101) */
 }
 .mcol { display: none; }
+.lfold { display: none; }   /* 전체 목록 접기(D-101)는 PC만 */
 /* PC 3열(D-79): 왼쪽 전체 목록 · 가운데 내 어종 목록 · 오른쪽 사이드바(뜨는 어종 타일 + 순위 패널). 두 목록을 접지 않고 나란히 */
 @media (min-width: 1024px) {
   .dash { grid-template-columns: 340px minmax(0, 1fr) 320px; grid-template-areas: "lib mine trend" "lib mine panels"; grid-template-rows: auto 1fr; gap: 0 24px; align-items: start; }
@@ -164,6 +167,10 @@
   .mfold svg.i { width: 18px; height: 18px; transition: transform .15s; }
   .mfold[aria-expanded="false"] svg.i { transform: rotate(180deg); }
   .mwb.fold { overflow: hidden; }
+  /* 전체 목록 접기·펴기(D-101): 상단 헤더 언어 선택 왼쪽 아이콘 버튼. 접으면 왼쪽 열이 통째로 빠지고 내 어종이 그 자리까지 */
+  .lfold { display: inline-grid; }
+  .dash.lfolded { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "mine trend" "mine panels"; }
+  .dash.lfolded .lib:not(.mcol) { display: none; }
   .lib:not(.mcol) .lib-head h2 { font-size: 18px; }
   .lib:not(.mcol) { background: none; padding-left: 0; padding-right: 0; }
   .lib:not(.mcol) #lq { background: var(--surface); }
@@ -337,6 +344,13 @@
     const fold = on => { mwb.classList.toggle('fold', on); mfold.setAttribute('aria-expanded', !on); };
     fold(localStorage.getItem('mwbFold') === '1');
     mfold.addEventListener('click', () => { const on = !mwb.classList.contains('fold'); fold(on); localStorage.setItem('mwbFold', on ? '1' : '0'); apply(); });
+  }
+  const lfold = document.querySelector('.lfold');   // 전체 목록 접기·펴기(D-101): 이 브라우저에 기억
+  if (lfold) {
+    const dash = document.querySelector('.dash');
+    const fold = on => { dash.classList.toggle('lfolded', on); lfold.setAttribute('aria-expanded', !on); };
+    fold(localStorage.getItem('libFold') === '1');
+    lfold.addEventListener('click', () => { const on = !dash.classList.contains('lfolded'); fold(on); localStorage.setItem('libFold', on ? '1' : '0'); });
   }
   const mrank = k => { const j = msaved.indexOf(k); if (j >= 0) return j; const i = MKO.indexOf(k); return msaved.length + (i < 0 ? MKO.length : i); };
   const T = { st: {{ {'강한 활성': t('강한 활성'), '활성': t('활성'), '탐색': t('탐색'), '비활성': t('비활성')} | tojson }},

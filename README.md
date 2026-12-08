@@ -1100,6 +1100,14 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 브라우저로 끌기·새로고침 후 유지·접기 확인, 8개 언어·폭 1024~2560px 겹침 검사.
 - **파일**: rf4site/templates/dashboard.html, rf4site/ui_translations.csv
 
+`[기능추가]` **PC 홈 전체 목록 접기·펴기(D-101)**
+
+- 상단 헤더 언어 선택 왼쪽 사이드바 아이콘으로 왼쪽 전체 목록을 접으면 내 어종이 왼쪽 끝까지 넓어짐.
+- 같은 아이콘을 다시 누르면 펼침. 상태는 브라우저에 기억됨.
+- PC 내 어종 목록의 미끼가 어종 이름과 같은 색으로 또렷해짐.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1920 라이트·다크, 접힘·펼침·새로고침 후 유지 캡처.
+- **파일**: rf4site/templates/dashboard.html, rf4site/templates/base.html, rf4site/ui_translations.csv
+
 `[코드버그]` **내 어종 맵 알약에서 일부 어종만 나오던 문제 수정(D-102)**
 
 - 맵 알약을 켜면 그 맵에 사는 내 어종이 전부 나옴(대표 맵이 달라도, 비활성이어도).
