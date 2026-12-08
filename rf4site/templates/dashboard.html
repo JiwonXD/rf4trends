@@ -314,6 +314,8 @@
   const pc = matchMedia('(min-width: 1024px)');   // PC는 왼쪽이 늘 전체, 내 어종은 가운데 열(D-79)
   let want = '', wb = '', scope = scopes.length && !pc.matches ? 'mine' : 'all';
   const mwb = document.querySelector('.mwb'), mon = new Set();   // 내 어종 맵 토글(D-96): 켠 맵들
+  const MORDER = [{% for w in ['모기 호수', '엘크 호수', '굽이치는 개울', '올드 버그 호수', '벨라야 강', '쿠오리 호수', '곰 호수', '볼호프 강', '세베르스키 도네츠 강', '수라 강', '라도가 호수', '엠버 호수', '라도가 군도', '악투바 강', '카퍼 호수', '니즈냐야 퉁구스카 강', '야마 강', '노르웨이 해'] %}{{ tr_name('waterbodies', w) | tojson }}, {% endfor %}];   // 인게임 맵 순서(D-99)
+  const mrank = m => { const i = MORDER.indexOf(m); return i < 0 ? MORDER.length : i; };
   const ready = {{ scores_ready | tojson }};   // 스토어가 차기 전엔 '전체'에 내 어종만 있어, 그 사이엔 집계 중으로 보여준다
   const apply = () => {
     scopes.forEach(b => b.classList.toggle('on', b.dataset.scope === scope));
@@ -332,8 +334,8 @@
     if (allwait) allwait.style.display = wait ? 'block' : 'none';
     let mine = 0;
     const mrows = [...document.querySelectorAll('#mcards .row')], mw = r => (r.querySelector('.wb') || {}).textContent || '';
-    if (mwb) {   // 맵 알약은 지금 내 어종에 있는 맵만, 이름순(즐겨찾기가 바뀌어도 자리가 뒤섞이지 않게)
-      const maps = [...new Set(mrows.filter(r => r.dataset.mine === '1').map(mw).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    if (mwb) {   // 맵 알약은 지금 내 어종에 있는 맵만, 인게임 순서(즐겨찾기가 바뀌어도 자리가 뒤섞이지 않게). 목록에 없는 새 맵은 뒤에 이름순
+      const maps = [...new Set(mrows.filter(r => r.dataset.mine === '1').map(mw).filter(Boolean))].sort((a, b) => mrank(a) - mrank(b) || a.localeCompare(b));
       mon.forEach(m => { if (!maps.includes(m)) mon.delete(m); });
       mwb.innerHTML = '';
       maps.forEach(m => {
