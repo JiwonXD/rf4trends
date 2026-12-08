@@ -340,7 +340,7 @@ def dashboard(request: Request, window: str | None = None):
             "username": username,
             "favorites": set(favorites),
             "scores_ready": bool(scoring._store),
-            "show_tour": bool(user) and auth.tour_pending(conn, uid),   # 새 가입자 첫 홈 방문 소개(D-110)
+            "show_tour": auth.tour_pending(conn, uid) if user else request.cookies.get("rf4_tour") != "1",   # 첫 홈 방문 소개(D-110) — 새 가입자는 DB, 비로그인은 쿠키
             **_panel_context(conn, uid, window),
         })
     finally:

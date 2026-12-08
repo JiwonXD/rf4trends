@@ -150,7 +150,8 @@ body.tour-open { overflow: hidden; }
     tour.remove();
     document.body.classList.remove('tour-open');
     removeEventListener('keydown', key); removeEventListener('resize', draw);
-    fetch('/api/tour-seen', { method: 'POST' }).catch(() => {});
+    {% if username %}fetch('/api/tour-seen', { method: 'POST' }).catch(() => {});
+    {% else %}document.cookie = 'rf4_tour=1; max-age=31536000; path=/; samesite=lax';{% endif %}
   };
   const key = e => { if (e.key === 'Escape') done(); else if (e.key === 'ArrowRight') go(i + 1); else if (e.key === 'ArrowLeft') go(i - 1); };
   tour.querySelector('.tour-x').addEventListener('click', done);

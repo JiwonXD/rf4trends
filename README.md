@@ -1173,8 +1173,8 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 
 - 처음 가입하고 홈에 들어오면 화면을 크게 덮는 소개가 한 번 뜸(홈·어종 상세·마이페이지·어종별 알림 4페이지).
 - 실제 화면 캡처 위에 기능 박스와 선, 짧은 설명 말풍선. PC·모바일, 라이트·다크 각각의 캡처.
-- 닫기·Esc·'시작하기'로 닫으면 다시 뜨지 않음. 기존 회원에겐 뜨지 않음.
-- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(새 가입자에게만 뜨고 본 뒤엔 사라짐, 비로그인 401, 기존 회원 마이그레이션 테스트 추가). 8개 언어로 띄워 말풍선 겹침 확인.
+- 닫기·Esc·'시작하기'로 닫으면 다시 뜨지 않음. 기존 회원에겐 뜨지 않고, 비로그인 방문자는 그 브라우저에서 한 번.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(새 가입자·비로그인 첫 방문에 뜨고 본 뒤엔 사라짐, 비로그인 저장 401, 기존 회원 마이그레이션 테스트 추가). 8개 언어로 띄워 말풍선 겹침 확인.
 - **파일**: rf4site/templates/_tour.html, rf4site/static/tour/, rf4site/templates/dashboard.html, rf4site/templates/_app_script.html, rf4site/app.py, rf4site/auth.py, rf4site/ui_translations.csv, tools/test_auth.py
 
 ---
