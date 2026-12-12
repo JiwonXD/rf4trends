@@ -130,6 +130,17 @@ check("기준 빈 어종: 상세 기록 전부 normal",
       len(nd["records"]) == 6 and all(r["tier"] == "normal" for r in nd["records"]))
 check("기준 빈 어종: 기준값 None", nd["trophy_str"] is None and nd["rare_str"] is None)
 
+# 8) 표본 5건 미만이라도 트로피가 있으면 모델이 판정(D-114), 트로피 없으면 그대로 표본 부족
+for i, w in enumerate((36666, 34542, 15000)):
+    sconn.execute("INSERT INTO catches (species,weight_g,waterbody,bait,player,caught_date,first_seen) "
+                  "VALUES ('검은 잉어',?,'엠버 호수','크랜베리',?, '2026-06-12', datetime('now','-30 minute'))",
+                  (w, f'e{i}'))
+few = scoring.score_species_at(sconn, "검은 잉어", "6h", "엠버 호수")
+check("트로피 2 + 일반 1(3건): 모델 판정(표본 부족 아님)", few["n_total"] == 3 and not few["low_sample"] and few["score"] > 0)
+sconn.execute("DELETE FROM catches WHERE player IN ('e0','e1')")
+small = scoring.score_species_at(sconn, "검은 잉어", "6h", "엠버 호수")
+check("일반 1건뿐: 표본 부족 비활성", small["low_sample"] and small["state"] == scoring.STATE_INACTIVE and small["score"] == 0.0)
+
 scoring._store = {}  # 테스트 종료 후 스토어 초기화(오염 방지)
 sconn.close()
 

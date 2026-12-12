@@ -1199,6 +1199,16 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC·모바일 실제 팝업 화면 확인, 이미지 요청은 열 때 5개뿐.
 - **파일**: rf4site/templates/_tour.html, rf4site/templates/_tour_draw.html, rf4site/static/tour/, rf4site/ui_translations.csv, tools/tour_bake.js
 
+### 12-12 · 희귀 어종 활성도
+
+`[개선]` **기록이 적어도 트로피가 나온 어종은 모델이 판정(D-114)**
+
+- 6시간 기록이 5건 미만이라 무조건 비활성 0점이던 것을, 트로피·레어가 1마리라도 있으면 활성도 모델이 판정하도록 변경.
+- 희귀 어종이 트로피 2마리만 나와도 강한 활성으로 보임(토요일처럼 주간기록이 찬 때일수록 점수가 높음).
+- 트로피 없이 작은 기록만 몇 건이면 지금처럼 비활성·표본 부족.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 트로피 2 + 일반 1(3건)이면 모델 판정, 일반 1건이면 표본 부족 테스트 추가(수정 전 코드에선 실패 확인).
+- **파일**: rf4site/scoring.py, tools/test_app.py, tools/test_scoring.py
+
 ---
 
 ## 부록 — 운영 환경
