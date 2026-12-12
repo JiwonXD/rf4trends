@@ -29,8 +29,8 @@ for i in range(2): rows.append(('타이멘', 55000+i*100, '퉁구스카', 'Squir
 for i in range(5): rows.append(('타이멘', 38000+i*100, '퉁구스카', 'Squirrel 60', f's{i}', today))
 # 탐색(구 불명): 무지개 송어 — 7건 전부 다른 미끼
 for i in range(7): rows.append(('무지개 송어', 11000+i*100, '쿠오리', f'미끼{i}', f'r{i}', today))
-# 비활성: 붕어 — 기록 2건뿐(표본 부족)
-for i in range(2): rows.append(('붕어', 1900+i*50, '모기 호수', '반죽', f'b{i}', today))
+# 비활성: 붕어 — 기록 2건뿐(표본 부족, 트로피 없음 — 트로피가 있으면 모델이 판정 D-114)
+for i in range(2): rows.append(('붕어', 1500+i*50, '모기 호수', '반죽', f'b{i}', today))
 conn.executemany("INSERT INTO catches (species,weight_g,waterbody,bait,player,caught_date,first_seen) VALUES (?,?,?,?,?,?,datetime('now'))", rows)
 conn.commit(); conn.close()
 

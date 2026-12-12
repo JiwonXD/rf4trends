@@ -12,7 +12,7 @@ import re
 
 import model as _model
 
-MIN_SAMPLE = 5            # 전체 기록 최소 표본 (미만이면 모델 신뢰 구간 밖 — 그냥 비활성)
+MIN_SAMPLE = 5            # 전체 기록 최소 표본 (미만이면 모델 신뢰 구간 밖 — 그냥 비활성). 트로피·레어가 있으면 예외(D-114)
 
 # 시간창: first_seen >= datetime('now', '-N hour')
 # first_seen = 우리 수집기가 그 기록을 DB에 처음 담은 시각 (수집 시점 기준 롤링).
@@ -244,8 +244,9 @@ def _score_from_rows(rows, trophy_g, rare_g, species, window, waterbody):
             "n_total": n_total, "consistency": consistency_pct,
             "family_consistency": family_consistency, "top_bait": top_bait}
 
-    if n_total < MIN_SAMPLE:
-        # 표본 미달은 모델 신뢰 구간 밖 — 합산 보정 없이 그냥 비활성 처리(원칙 #2 유지)
+    if n_total < MIN_SAMPLE and n_trophy + n_rare == 0:
+        # 표본 미달은 모델 신뢰 구간 밖 — 합산 보정 없이 그냥 비활성 처리(원칙 #2 유지).
+        # 단 트로피·레어가 1마리라도 있으면 모델이 판정(D-114) — 희귀 어종은 6시간 트로피 2마리도 강한 활성
         return {**base, "state": STATE_INACTIVE, "score": 0.0, "low_sample": True}
 
     if trophy_g is None:
