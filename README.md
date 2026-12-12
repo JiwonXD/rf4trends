@@ -1209,6 +1209,17 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 트로피 2 + 일반 1(3건)이면 모델 판정, 일반 1건이면 표본 부족 테스트 추가(수정 전 코드에선 실패 확인).
 - **파일**: rf4site/scoring.py, tools/test_app.py, tools/test_scoring.py
 
+### 12-13 · 밑밥 스크린샷 번역
+
+`[기능추가]` **밑밥 조합 스크린샷 번역(D-117)**
+
+- 외국 유저의 밑밥 툴팁 스크린샷을 붙여넣으면 바로 재료 이름을 화면 언어로 번역.
+- 글자는 브라우저가 읽고(Tesseract.js), 인게임 밑밥 번역표와 가장 비슷한 이름으로 맞춤 — 서버 부담·비용 없음.
+- 스크린샷 언어는 러시아어·중국어·한국어, 툴팁을 잘못 잡으면 이미지 위를 끌어 다시 지정, 애매한 이름은 후보 중 선택.
+- PC 헤더 '번역' 버튼으로 진입(모바일엔 없음).
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 합성 툴팁(러시아어)으로 재료 6줄 모두 맞게 번역됨을 PC·모바일 화면으로 확인.
+- **파일**: rf4site/app.py, rf4site/templates/translate.html, rf4site/templates/base.html, rf4site/static/groundbait.js, rf4site/static/groundbait_dict.js, rf4site/ui_translations.csv, tools/groundbait_proto/
+
 ---
 
 ## 부록 — 운영 환경

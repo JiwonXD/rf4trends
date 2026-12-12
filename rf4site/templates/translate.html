@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}{{ t("밑밥 번역") }} {{ t("— RF4 트렌드") }}{% endblock %}
+{% block head %}
+<style>
+.page-title { font-size: 28px; font-weight: 900; letter-spacing: -0.03em; margin: 6px 0 14px; }
+.gb { max-width: 560px; }
+.gb .seg { margin-bottom: 12px; }
+.gb .seg a { cursor: pointer; }
+.gbbox { position: relative; display: flex; align-items: center; justify-content: center; min-height: 180px; border: 2px dashed var(--line); border-radius: 14px; background: var(--surface); cursor: pointer; overflow: hidden; }
+.gbbox.over { border-color: var(--accent); }
+.gbbox .ph { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--faint); }
+.gbbox .ph svg { width: 36px; height: 36px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.gbbox kbd { font: 600 12px/1 inherit; padding: 4px 7px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
+.gb.has .gbbox { min-height: 0; border-style: solid; cursor: default; }
+.gb.has .ph { display: none; }
+#gbimg { display: none; width: 100%; height: auto; cursor: crosshair; touch-action: none; }
+.gb.has #gbimg { display: block; }
+.gbbar { position: absolute; left: 0; bottom: 0; height: 3px; width: 0; background: var(--accent); transition: width .2s; }
+#gbout { list-style: none; margin: 14px 0 0; padding: 0; }
+#gbout li { display: grid; grid-template-columns: 7.5em 1fr auto; gap: 10px; align-items: center; padding: 11px 2px; border-bottom: 1px solid var(--line); }
+#gbout .r { font-size: 13px; color: var(--faint); }
+#gbout b { font-weight: 700; }
+#gbout i { font-style: normal; font-size: 13px; color: var(--muted); white-space: nowrap; }
+#gbout select { font: inherit; font-weight: 700; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; max-width: 100%; }
+#gbout li.none { display: block; color: var(--faint); border: 0; }
+@media (hover: none) { .gbbox kbd { display: none; } }
+</style>
+{% endblock %}
+{% block content %}
+<h1 class="page-title">{{ t("밑밥 번역") }}</h1>
+{% set roles = {'base': t('베이스'), 'feed': t('사료 첨가제'), 'sinking': t('싱킹 보일리'), 'popup': t('팝업 보일리'), 'pellet': t('펠릿'), 'attractant': t('유인제'), 'crushed': t('으깨짐')} %}
+<div class="gb" id="gb" data-tgt="{{ {'ko': 'ko', 'ru': 'ru', 'zh-CN': 'cn'}.get(lang, 'en') }}" data-roles="{{ roles | tojson | forceescape }}" data-none="{{ t('못 읽었어요') }}">
+  <nav class="seg" id="gbsrc"><a class="tap" data-src="ru">Русский</a><a class="tap" data-src="cn">中文</a><a class="tap" data-src="ko">한국어</a></nav>
+  <div class="gbbox" id="gbbox">
+    <div class="ph"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 4 4 3-3 4 4"/></svg><kbd>Ctrl V</kbd></div>
+    <canvas id="gbimg"></canvas>
+    <span class="gbbar" id="gbbar"></span>
+  </div>
+  <input type="file" id="gbfile" accept="image/*" hidden>
+  <ol id="gbout"></ol>
+</div>
+<script src="/static/groundbait_dict.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="/static/groundbait.js"></script>
+{% endblock %}
