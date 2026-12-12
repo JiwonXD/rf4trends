@@ -8,7 +8,7 @@ import csv, json, re, sys
 from collections import OrderedDict
 
 SRC = "ingredients_raw.csv"
-OUT = "dictionary.js"
+OUT = "../../rf4site/static/groundbait_dict.js"   # 사이트 번역 화면(/translate)이 읽음
 
 def cat_of(r):
     if r["note"] == "삭제됨":

@@ -366,6 +366,22 @@ def ranks_page(request: Request, window: str | None = None):
         conn.close()
 
 
+@app.get("/translate")
+def translate_page(request: Request, window: str | None = None):
+    """밑밥 조합 스크린샷 번역 — OCR·매칭은 브라우저(static/groundbait.js)가 한다."""
+    window = pick_window(request, window)
+    conn = db()
+    try:
+        user = require_login(conn, request)
+        return templates.TemplateResponse(request, "translate.html", {
+            "window": window,
+            "last_collected": last_collected(conn),
+            "username": user[1] if user else None,
+        })
+    finally:
+        conn.close()
+
+
 @app.get("/onboarding")
 def onboarding(request: Request, window: str | None = None, mode: str | None = None):
     conn = db()

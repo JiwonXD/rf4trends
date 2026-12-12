@@ -69,6 +69,7 @@ main { min-width: 0; padding-bottom: 40px; }
     </nav>
     <span class="pc-only">{% block nav_btn %}{% endblock %}{# PC 헤더의 어종 관리 버튼은 뺌(D-81) — 홈 전체 목록의 검색·별이 같은 일. 온보딩만 대시보드 버튼을 채운다 #}</span>
     {% include "_theme_btn.html" %}
+    <a class="btn tap pc-only" href="/translate?window={{ window }}">{{ t("번역") }}</a>
     {% if username is defined and username %}
       <a class="btn tap pc-only" href="/me">{{ t("마이페이지") }}</a>
       <form method="post" action="/logout" class="pc-only" style="display:inline">
