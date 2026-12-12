@@ -490,6 +490,24 @@ c.delete("/api/favorites/타이멘")
 check("즐겨찾기 해제해도 켠 알림은 유지(D-63)", _push.notify_cycle(_cn, "2999-01-01 00:00:06", _prev, _new) == 1)
 c.post("/api/favorites/타이멘")
 
+# 활성도 알림 시간창·기본 기준점수(D-107)
+check("알림 설정 기본값: 24h·70", 'data-w="today">24h' in c.get("/me").text and 'class="tap on" data-w="today"' in c.get("/me").text
+      and 'value="70"' in c.get("/me").text)
+check("알림 설정: 비로그인 401", _guest.post("/api/alert-prefs", json={"window": "6h"}).status_code == 401)
+check("알림 설정: 잘못된 시간창 400", c.post("/api/alert-prefs", json={"window": "1h"}).status_code == 400)
+check("알림 설정: 기준점수 범위 밖 400", c.post("/api/alert-prefs", json={"threshold": 0}).status_code == 400)
+check("알림 설정: 6h 저장", c.post("/api/alert-prefs", json={"window": "6h"}).status_code == 200
+      and 'class="tap on" data-w="6h"' in c.get("/me").text)
+check("6h 고르면 24h 점수 변화로는 알림 없음", _push.notify_cycle(_cn, "2999-01-01 00:00:06", _prev, _new) == 0)
+check("6h 고르면 6h 점수가 넘을 때 알림", _push.notify_cycle(_cn, "2999-01-01 00:00:06",
+      {"6h": _prev["today"]}, {"6h": _new["today"]}) == 1)
+c.post("/api/alert-prefs", json={"threshold": 55})
+check("기본 기준점수 저장 → 시간창 유지·꺼진 어종 칸에 채워짐", _push.get_prefs(_cn, _cn.execute(
+      "SELECT user_id FROM alert_settings WHERE species = '타이멘'").fetchone()[0]) == ("6h", 55)
+      and 'value="55"' in c.get("/me").text and 'value="55"' in c.get("/onboarding?mode=alert").text
+      and 'value="55"' in c.get("/species/검은 잉어").text)
+c.post("/api/alert-prefs", json={"window": "today", "threshold": 70})
+
 # 트로피 알림(D-63) — 레어 포함, 둘 다 켜면 레어 한 건만
 def _cycle(start):
     _posted.clear()
@@ -613,6 +631,15 @@ _db = sqlite3.connect(os.environ["RF4_DB"])
 check("기준 입력: DB 반영", _db.execute("SELECT trophy_g, rare_trophy_g FROM species_master WHERE species='붕어'").fetchone() == (1500, 2500))
 _db.close()
 check("기준 입력: 스토어 즉시 반영", _sc._store["today"]["붕어"]["n_trophy"] == 2 and _sc.stamp != _before)
+
+# 언어 미선택 시 브라우저 언어(D-112)
+_lc = TestClient(app, base_url="https://testserver")
+check("브라우저 독일어 → 독일어 화면", 'lang="de"' in _lc.get("/", headers={"accept-language": "de-DE,de;q=0.9,en;q=0.8"}).text)
+check("브라우저 중국어(대만) → 简体中文", 'lang="zh-CN"' in _lc.get("/", headers={"accept-language": "zh-TW,zh;q=0.9"}).text)
+check("지원 안 하는 언어만 → 영어", 'lang="en"' in _lc.get("/", headers={"accept-language": "es-ES,es;q=0.9"}).text)
+check("브라우저 언어 정보 없음 → 한국어", 'lang="ko"' in _lc.get("/").text)
+_lc.cookies.set("rf4_language", "en")
+check("고른 언어가 브라우저 언어보다 우선", 'lang="en"' in _lc.get("/", headers={"accept-language": "de-DE"}).text)
 
 print("="*40)
 print("실패", len(fails), "건" if fails else "— 전체 통과")

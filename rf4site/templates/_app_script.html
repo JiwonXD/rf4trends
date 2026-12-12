@@ -58,7 +58,7 @@
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeSheet(); });
 
-  // 자동 새로고침(D-89): 서버가 새로 집계하면(15분 주기) 열린 화면을 다시 불러온다. 보고 있을 때만 1분마다,
+  // 자동 새로고침(D-89): 서버가 새로 집계하면(10분 주기) 열린 화면을 다시 불러온다. 보고 있을 때만 1분마다,
   // 다시 볼 때는 곧바로 묻는다. 입력 중·시트·검색·맵 메뉴·밀린 줄이 열려 있으면 다음 차례로 미룬다.
   // [data-keep] 요소(거르기·검색·맵)의 상태와 스크롤은 새로 불러온 화면에 그대로 옮긴다.
   var live = body.dataset.live;
@@ -80,7 +80,7 @@
     }
     var busy = function () {
       var a = document.activeElement;
-      return sheet || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector('.qopen, .row.lift, .wbsel.open');
+      return sheet || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector('.qopen, .row.lift, .wbsel.open, .tour');
     };
     var check = function () {
       if (document.hidden) return;
@@ -99,6 +99,7 @@
     setInterval(check, 60000);
     document.addEventListener('visibilitychange', check);
   }
+  document.documentElement.classList.remove('rf4-keep');
 
   if (!app) return;
 

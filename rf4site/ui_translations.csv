@@ -20,7 +20,7 @@ RF4 트렌드,RF4 Trends,RF4 Тренды,RF4 趋势,RF4 トレンド,RF4 Trends
 문의:,Contact:,Контакты:,联系：,お問い合わせ：,Kontakt:,Kontakt:,Contact :
 내 어종 대시보드,My fish dashboard,Мои рыбы,我的鱼种看板,マイ魚種ダッシュボード,Meine Fisch-Übersicht,Moje ryby,Mes poissons
 수집된 데이터가 없습니다.,No data collected yet.,Данные ещё не собраны.,暂无采集数据。,収集されたデータがありません。,Noch keine Daten erfasst.,Brak zebranych danych.,Aucune donnée collectée pour l'instant.
-서버가 15분 주기로 자동 수집합니다 — 첫 수집이 끝나면 채워집니다.,Data is collected every 15 minutes — results appear after the first collection.,Данные собираются каждые 15 минут и появятся после первого сбора.,服务器每 15 分钟自动采集一次，首次采集完成后将显示数据。,サーバーが15分ごとに自動収集します — 初回の収集が終わると表示されます。,Daten werden alle 15 Minuten erfasst — Ergebnisse erscheinen nach der ersten Erfassung.,Dane są pobierane co 15 minut — wyniki pojawią się po pierwszym pobraniu.,Les données sont collectées toutes les 15 minutes — les résultats apparaîtront après la première collecte.
+서버가 10분 주기로 자동 수집합니다 — 첫 수집이 끝나면 채워집니다.,Data is collected every 10 minutes — results appear after the first collection.,Данные собираются каждые 10 минут и появятся после первого сбора.,服务器每 10 分钟自动采集一次，首次采集完成后将显示数据。,サーバーが10分ごとに自動収集します — 初回の収集が終わると表示されます。,Daten werden alle 10 Minuten erfasst — Ergebnisse erscheinen nach der ersten Erfassung.,Dane są pobierane co 10 minut — wyniki pojawią się po pierwszym pobraniu.,Les données sont collectées toutes les 10 minutes — les résultats apparaîtront après la première collecte.
 강한 활성,Highly active,Высокая активность,高度活跃,強い活性,Sehr aktiv,Bardzo aktywna,Très actif
 활성,Active,Активность,活跃,活性,Aktiv,Aktywna,Actif
 탐색,Explore,Поиск,探索,様子見,Abtasten,Rozpoznanie,Exploration
@@ -157,7 +157,7 @@ RF4 트렌드 — 로그인,RF4 Trends — Log in,RF4 Тренды — Вход,
 켜 둔 것만,Alerts on only,Только включённые,仅已开启,オンのみ,Nur aktive Alarme,Tylko włączone,Alertes actives seulement
 조건에 맞는 어종이 없어요.,No species match.,Нет подходящих видов.,没有符合条件的鱼种。,条件に合う魚種がありません。,Keine passenden Fische.,Brak pasujących ryb.,Aucun poisson ne correspond.
 점 이상,+,и выше,分以上,点以上,+,+,+
-보이는 어종 모두,All shown,Все показанные,全部显示的鱼种,表示中の魚種すべて,Alle angezeigten,Wszystkie widoczne,Tous ceux affichés
+모두,All,Все,全部,すべて,Alle,Wszystkie,Tous
 회원 탈퇴,Delete account,Удалить аккаунт,注销账号,退会,Konto löschen,Usuń konto,Supprimer le compte
 개인정보처리방침,Privacy policy,Политика конфиденциальности,隐私政策,プライバシーポリシー,Datenschutzerklärung,Polityka prywatności,Politique de confidentialité
 계정과 설정이 모두 삭제되고 되돌릴 수 없습니다. 탈퇴할까요?,Your account and settings will be permanently deleted. Continue?,Аккаунт и настройки будут удалены без возможности восстановления. Продолжить?,账号和设置将被永久删除。确定注销吗？,アカウントと設定がすべて削除され、元に戻せません。退会しますか？,Dein Konto und deine Einstellungen werden endgültig gelöscht. Fortfahren?,Konto i ustawienia zostaną trwale usunięte. Kontynuować?,Votre compte et vos réglages seront définitivement supprimés. Continuer ?
@@ -169,3 +169,47 @@ Safari의 공유 버튼을 누르고 '홈 화면에 추가'를 선택하세요.,
 모든 맵,All maps,Все водоёмы,全部地图,すべてのマップ,Alle Karten,Wszystkie mapy,Toutes les cartes
 맵으로 거르기,Filter by map,Фильтр по водоёму,按地图筛选,マップで絞り込む,Nach Karte filtern,Filtruj według mapy,Filtrer par carte
 여러 개 선택,Select multiple,Выбрать несколько,多选,複数選択,Mehrere auswählen,Zaznacz wiele,Sélection multiple
+맵 목록 접기·펴기,Collapse/expand maps,Свернуть/развернуть карты,折叠/展开地图,マップ一覧の折りたたみ,Karten ein-/ausklappen,Zwiń/rozwiń mapy,Replier/déplier les cartes
+전체 목록 접기·펴기,Collapse/expand all species,Свернуть/развернуть все виды,折叠/展开全部鱼种,全魚種一覧の折りたたみ,Alle Arten ein-/ausklappen,Zwiń/rozwiń wszystkie gatunki,Replier/déplier toutes les espèces
+기본 기준점수,Default threshold,Порог по умолчанию,默认阈值,基準スコアの初期値,Standardschwelle,Domyślny próg,Seuil par défaut
+활성도 알림 시간창,Activity score window,Окно балла активности,活跃度评分时间窗,活性度スコアの時間枠,Zeitfenster für Aktivitätswert,Okno wyniku aktywności,Fenêtre du score d'activité
+① 선택 모드,① Select mode,① Режим выбора,① 选择模式,① 選択モード,① Auswahlmodus,① Tryb zaznaczania,① Mode sélection
+② 클릭 · Shift+클릭 · 드래그 선택,② Click · Shift+click · drag to select,② Клик · Shift+клик · перетаскивание,② 点击 · Shift+点击 · 拖动选择,② クリック · Shift+クリック · ドラッグで選択,② Klick · Shift+Klick · Ziehen,② Klik · Shift+klik · przeciągnij,② Clic · Maj+clic · glisser
+③ 일괄 즐겨찾기,③ Favorite all at once,③ В избранное разом,③ 批量收藏,③ まとめてお気に入り,③ Alle als Favorit,③ Dodaj wszystkie do ulubionych,③ Tout mettre en favori
+공식 주간기록을 집계해 어종별 활성도 추세를 보여주는 사이트,Aggregates the official weekly records to show activity trends per species,Собирает официальные недельные рекорды и показывает тренды активности по видам,汇总官方每周记录，展示各鱼种的活跃度趋势,公式の週間記録を集計し、魚種ごとの活性度の傾向を表示,Wertet die offiziellen Wochenrekorde aus und zeigt Aktivitätstrends je Fischart,Zbiera oficjalne rekordy tygodnia i pokazuje trendy aktywności gatunków,Agrège les records hebdomadaires officiels pour montrer les tendances d'activité par espèce
+그 맵 최다 사용 미끼,Top bait there,Лучшая наживка там,该地图最常用鱼饵,そこの人気餌,Top-Köder dort,Top przynęta tam,Meilleur appât ici
+기준 점수 도달 시 알림,Threshold alert,О пороге,达到阈值提醒,基準到達で通知,Schwellen-Alarm,Alert: próg,Alerte seuil
+기준 점수 입력 후 확인,"Enter threshold, then OK",Введите порог и нажмите OK,输入阈值后确定,基準スコアを入力してOK,"Schwelle eingeben, dann OK",Wpisz próg i OK,Saisir le seuil puis OK
+끌어서 순서 변경,Drag to reorder,Перетащите для порядка,拖动调整顺序,ドラッグで並べ替え,Ziehen zum Sortieren,"Przeciągnij, by zmienić kolejność",Glisser pour réordonner
+누르면 그 맵 기록만 보기,Tap to show only that map,Нажмите — только этот водоём,点击只看该地图记录,押すとそのマップの記録だけ表示,Tippen: nur diese Karte,Kliknij: tylko ta mapa,Toucher : cette carte seulement
+누르면 그 미끼 기록만 보기,Tap to show only that bait,Нажмите — только эта наживка,点击只看该鱼饵记录,押すとその餌の記録だけ表示,Tippen: nur dieser Köder,Kliknij: tylko ta przynęta,Toucher : cet appât seulement
+다음,Next,Далее,下一步,次へ,Weiter,Dalej,Suivant
+레어 기록 시 알림,Rare alert,О редких,稀有提醒,レア通知,Selten-Alarm,Alert: rzadkie,Alerte rare
+리더보드 노출과 푸시 알림 설정,Leaderboard visibility and push notification settings,Видимость в рейтинге и push-уведомления,排行榜可见性和推送通知设置,ランキング公開とプッシュ通知の設定,Sichtbarkeit in der Bestenliste und Push-Benachrichtigungen,Widoczność w rankingu i powiadomienia push,Visibilité dans le classement et notifications push
+모든 어종에 한 번에 적용,Apply to all species at once,Применить ко всем видам сразу,一次应用到所有鱼种,全魚種に一括適用,Auf alle Fischarten anwenden,Zastosuj do wszystkich gatunków,Appliquer à toutes les espèces
+미끼·맵·트로피 기록을 눌러 서로 걸러 보기,"Tap baits, maps or trophies to filter records","Нажимайте наживки, водоёмы и трофеи для фильтра",点击鱼饵·地图·奖杯互相筛选记录,餌・マップ・トロフィーを押して記録を絞り込み,"Köder, Karten und Trophäen antippen zum Filtern","Klikaj przynęty, mapy i trofea, by filtrować","Touchez appâts, cartes ou trophées pour filtrer"
+사이트 소개,About the site,О сайте,网站介绍,サイト紹介,Über die Seite,O stronie,À propos du site
+순위표에 닉네임 표시,Show your nickname in the rankings,Показывать ник в рейтинге,在排行榜显示昵称,ランキングにニックネームを表示,Spitzname in der Rangliste zeigen,Pokaż pseudonim w rankingu,Afficher votre pseudo au classement
+시작하기,Get started,Начать,开始使用,はじめる,Los geht's,Zaczynajmy,Commencer
+알림 설정,Alert settings,Настройки оповещений,提醒设置,通知設定,Alarm-Einstellungen,Ustawienia alertów,Réglages des alertes
+어종 상세,Species details,Подробно о виде,鱼种详情,魚種の詳細,Fischart-Details,Szczegóły gatunku,Détails de l'espèce
+어종마다 알림 조건 지정,Set alert conditions per species,Условия оповещений для каждого вида,为每个鱼种设置提醒条件,魚種ごとに通知条件を設定,Alarmbedingungen je Fischart,Warunki alertów dla gatunku,Conditions d'alerte par espèce
+어종별 알림,Alerts by species,Оповещения по видам,按鱼种提醒,魚種別の通知,Alarme pro Fischart,Alerty dla gatunków,Alertes par espèce
+왼쪽으로 밀어 즐겨찾기,Swipe left to favorite,Смахните влево — в избранное,左滑收藏,左にスワイプでお気に入り,Nach links wischen: Favorit,Przesuń w lewo: ulubione,Glisser à gauche : favori
+이 기기로 활성도·트로피 알림,Activity and trophy alerts on this device,Оповещения об активности и трофеях на это устройство,在此设备接收活跃度·奖杯提醒,この端末で活性度・トロフィー通知,Aktivitäts- und Trophäen-Alarme auf diesem Gerät,Alerty aktywności i trofeów na tym urządzeniu,Alertes d'activité et de trophée sur cet appareil
+이전,Back,Назад,上一步,戻る,Zurück,Wstecz,Précédent
+전체 목록 접기,Collapse the full list,Свернуть весь список,收起全部列表,全体リストを折りたたむ,Gesamtliste einklappen,Zwiń pełną listę,Replier la liste complète
+점수 기준 시간,Score time window,Период для оценки,评分时间范围,スコアの基準時間,Zeitfenster der Wertung,Okno czasowe wyniku,Période de calcul du score
+제보가 쌓일수록 판정이 정확해집니다,More reports make ratings more accurate,"Чем больше сообщений, тем точнее оценка",报告越多，判定越准确,報告が増えるほど判定が正確に,"Mehr Meldungen, genauere Bewertung",Więcej zgłoszeń to dokładniejsza ocena,"Plus de signalements, plus de précision"
+즐겨찾기 추가·해제,Add or remove favorite,Добавить или убрать из избранного,添加·取消收藏,お気に入りの追加・解除,Favorit hinzufügen/entfernen,Dodaj/usuń z ulubionych,Ajouter/retirer des favoris
+직접 판정해 제보,Rate it yourself and report,Оцените сами и сообщите,亲自判定并报告,自分で判定して報告,Selbst bewerten und melden,Oceń sam i zgłoś,Évaluez vous-même et signalez
+최근 6시간 or 최근 24시간 기록,Records from the last 6h or last 24h,Записи за последние 6 или 24 часа,最近6小时或最近24小时记录,直近6時間 or 直近24時間の記録,Fänge der letzten 6 oder 24 Stunden,Rekordy z ostatnich 6 lub 24 godzin,Records des 6 ou 24 dernières heures
+트로피 기록 시 알림,Trophy alert,О трофеях,奖杯提醒,トロフィー通知,Trophäen-Alarm,Alert: trofeum,Alerte trophée
+트로피 이상 기록만 보기,Show trophy-size records only,Только трофейные записи,只看奖杯以上记录,トロフィー以上の記録だけ表示,Nur Trophäen-Fänge,Tylko rekordy trofealne,Records trophées seulement
+트로피·레어 기록과 활성도 기준 푸시 알림,Push alerts for trophy and rare catches and activity thresholds,"Push-оповещения о трофеях, редких и порогах активности",奖杯·稀有记录和活跃度阈值推送提醒,トロフィー・レア記録と活性度基準のプッシュ通知,"Push-Alarme für Trophäen, seltene Fänge und Aktivitätsschwellen","Alerty push o trofeach, rzadkich i progach aktywności","Alertes push : trophées, prises rares et seuils d'activité"
+활성도 가장 높은 맵,Most active map,Лучший водоём,活跃度最高的地图,最も活発なマップ,Aktivste Karte,Najaktywniejsza mapa,Carte la plus active
+모바일 앱,Mobile app,Мобильное приложение,手机应用,モバイルアプリ,Mobile App,Aplikacja mobilna,Application mobile
+앱으로 설치,Install as app,Установить как приложение,安装为应用,アプリとしてインストール,Als App installieren,Zainstaluj jako aplikację,Installer comme appli
+안드로이드: Play 스토어에서 RF4 트렌드 설치,Android: install RF4 트렌드 from Google Play,Android: установите RF4 트렌드 из Google Play,安卓：在 Google Play 安装 RF4 트렌드,Android：Google Play で RF4 트렌드 をインストール,Android: RF4 트렌드 aus Google Play installieren,Android: zainstaluj RF4 트렌드 z Google Play,Android : installez RF4 트렌드 depuis Google Play
+아이폰: Safari 공유 → 홈 화면에 추가,iPhone: Safari Share → Add to Home Screen,iPhone: Safari «Поделиться» → «На экран Домой»,iPhone：Safari 分享 → 添加到主屏幕,iPhone：Safariの共有 → ホーム画面に追加,iPhone: Safari Teilen → Zum Home-Bildschirm,iPhone: Safari Udostępnij → Do ekranu początkowego,iPhone : Safari Partager → Sur l'écran d'accueil
+홈 화면에 앱으로 추가,Add to home screen as an app,Добавить на главный экран,作为应用添加到主屏幕,ホーム画面にアプリとして追加,Als App zum Startbildschirm,Dodaj jako aplikację na ekran,Ajouter à l'écran d'accueil

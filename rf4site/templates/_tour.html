@@ -1,0 +1,100 @@
+{# 첫 방문 소개(D-110): 회원·비로그인 모두 홈에 처음 들어오면 한 번 띄운다. 닫거나 끝까지 넘기면 서버에 본 것으로 저장.
+   화면마다 박스·선·말풍선까지 구운 한 장짜리 이미지(static/tour/<언어>/<장면>-<pc|m>-<light|dark>.webp)만 띄운다.
+   이미지는 _tour_draw.html 화면을 tools/tour_bake.js로 찍어 만든다 — 문구·박스를 바꾸면 거기서 고치고 다시 굽는다. #}
+{% set pages = [
+  {'img': 'intro', 'h': t('RF4 트렌드'), 'p': t('공식 주간기록을 집계해 어종별 활성도 추세를 보여주는 사이트')},
+  {'img': 'species', 'h': t('어종 상세'), 'p': t('미끼·맵·트로피 기록을 눌러 서로 걸러 보기')},
+  {'img': 'me', 'h': t('마이페이지'), 'mh': t('내 정보'), 'p': t('리더보드 노출과 푸시 알림 설정')},
+  {'img': 'alerts', 'h': t('어종별 알림'), 'p': t('트로피·레어 기록과 활성도 기준 푸시 알림')},
+  {'img': 'app', 'h': t('모바일 앱'), 'mh': t('앱으로 설치'), 'p': t('안드로이드: Play 스토어에서 RF4 트렌드 설치') ~ '\n' ~ t('아이폰: Safari 공유 → 홈 화면에 추가')},
+] %}
+<style>
+.tour { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; background: var(--scrim); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.tour-card { position: relative; display: flex; flex-direction: column; width: min(1040px, 94vw); height: min(780px, 92vh); border-radius: 24px; overflow: hidden;
+  background: var(--bg); box-shadow: 0 24px 60px rgba(0,0,0,.3); }
+.tour-x { position: absolute; z-index: 3; top: 14px; right: 14px; }
+.tour-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: var(--surface); touch-action: pan-y; }
+.tour-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; visibility: hidden; }
+.tour-stage img.on { visibility: visible; }
+.tour-text { padding: 20px 28px 0; }
+.tour-text h2 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.tour-text p { margin-top: 4px; font-size: 15px; color: var(--muted); white-space: pre-line; }
+.tour-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 28px 22px; }
+.tour-foot .btn { min-width: 96px; min-height: 44px; font-size: 15px; }
+.tour-foot .btn.prev:disabled { visibility: hidden; }
+.tour-dots { display: flex; gap: 7px; }
+.tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--line); transition: width .2s, background-color .2s; }
+.tour-dots i.on { width: 20px; border-radius: 4px; background: var(--accent); }
+.tour-in { animation: tourIn .25s ease both; }
+@keyframes tourIn { from { opacity: 0; transform: translateX(14px); } }
+body.tour-open { overflow: hidden; }
+@media (max-width: 759px) {
+  .tour { place-items: stretch; }
+  .tour-card { width: 100%; height: 100%; border-radius: 0; padding-top: env(safe-area-inset-top); }
+  .tour-x { top: calc(10px + env(safe-area-inset-top)); right: 10px; }
+  .tour-text { padding: 16px 20px 0; }
+  .tour-text h2 { font-size: 20px; }
+  .tour-text p { font-size: 14px; }
+  .tour-foot { padding: 14px 20px calc(16px + env(safe-area-inset-bottom)); }
+}
+</style>
+<div class="tour" role="dialog" aria-modal="true" aria-label="{{ t('사이트 소개') }}">
+  <div class="tour-card">
+    <button type="button" class="icon-btn tap tour-x" aria-label="{{ t('닫기') }}"><svg class="i" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    <div class="tour-stage">{% for p in pages %}<img data-img="{{ p.img }}" alt="">{% endfor %}</div>
+    <div class="tour-text"><h2></h2><p></p></div>
+    <div class="tour-foot">
+      <button type="button" class="btn tap prev">{{ t("이전") }}</button>
+      <span class="tour-dots"></span>
+      <button type="button" class="btn pri tap next" data-next="{{ t('다음') }}" data-done="{{ t('시작하기') }}"></button>
+    </div>
+  </div>
+</div>
+<script>
+(() => {
+  const PAGES = {{ pages | tojson }};
+  const tour = document.querySelector('.tour'), stage = tour.querySelector('.tour-stage'), prevB = tour.querySelector('.prev'), nextB = tour.querySelector('.next');
+  const pc = matchMedia('(min-width: 760px)').matches;
+  const root = document.documentElement;
+  const dark = root.dataset.theme ? root.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const pages = PAGES.map(p => ({ ...p, h: (!pc && p.mh) || p.h }));
+  // 전부 처음에 한꺼번에 받아 두고, 넘길 때는 보이는 것만 바꾼다(넘길 때 로딩 없음)
+  const imgs = [...stage.children];
+  imgs.forEach(im => { im.src = `/static/tour/{{ lang }}/${im.dataset.img}-${pc ? 'pc' : 'm'}-${dark ? 'dark' : 'light'}.webp`; });
+  const dots = tour.querySelector('.tour-dots');
+  dots.innerHTML = pages.map(() => '<i></i>').join('');
+  let i = 0;
+  const draw = () => {
+    const pg = pages[i];
+    imgs.forEach((im, n) => { im.classList.toggle('on', n === i); im.classList.remove('tour-in'); });
+    void stage.offsetWidth;
+    imgs[i].classList.add('tour-in');
+    tour.querySelector('.tour-text').classList.remove('tour-in');
+    void stage.offsetWidth;
+    tour.querySelector('.tour-text').classList.add('tour-in');
+    tour.querySelector('h2').textContent = pg.h;
+    tour.querySelector('.tour-text p').textContent = pg.p;
+    [...dots.children].forEach((d, n) => d.classList.toggle('on', n === i));
+    prevB.disabled = i === 0;
+    nextB.textContent = i === pages.length - 1 ? nextB.dataset.done : nextB.dataset.next;
+  };
+  const go = n => { if (n >= pages.length) return done(); if (n < 0) return; i = n; draw(); };
+  const done = () => {
+    tour.remove();
+    document.body.classList.remove('tour-open');
+    removeEventListener('keydown', key);
+    {% if username %}fetch('/api/tour-seen', { method: 'POST' }).catch(() => {});
+    {% else %}document.cookie = 'rf4_tour=1; max-age=31536000; path=/; samesite=lax';{% endif %}
+  };
+  const key = e => { if (e.key === 'Escape') done(); else if (e.key === 'ArrowRight') go(i + 1); else if (e.key === 'ArrowLeft') go(i - 1); };
+  tour.querySelector('.tour-x').addEventListener('click', done);
+  prevB.addEventListener('click', () => go(i - 1));
+  nextB.addEventListener('click', () => go(i + 1));
+  addEventListener('keydown', key);
+  let sx = null;   // 화면을 옆으로 밀어 넘기기
+  stage.addEventListener('pointerdown', e => { sx = e.clientX; });
+  stage.addEventListener('pointerup', e => { if (sx !== null && Math.abs(e.clientX - sx) > 50) go(i + (e.clientX < sx ? 1 : -1)); sx = null; });
+  document.body.classList.add('tour-open');
+  draw();
+})();
+</script>

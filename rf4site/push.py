@@ -1,6 +1,6 @@
 # push.py — 웹 푸시 알림 (D-61)
 # 알림을 켠 어종에 ①트로피·레어 트로피가 새로 잡히거나(D-63) ②활성도가 사용자가 정한 점수를 넘으면
-# 구독한 기기로 알림을 보낸다. 판정은 15분 수집 사이클 끝(app.py _collect_loop)에서 한 번.
+# 구독한 기기로 알림을 보낸다. 판정은 10분 수집 사이클 끝(app.py _collect_loop)에서 한 번.
 #
 # pywebpush를 쓰지 않고 표준(RFC 8291 aes128gcm 암호화 + RFC 8292 VAPID)을 직접 구현한다.
 # pywebpush는 aiohttp에 의존해 Termux(ARM)에서 빌드가 까다롭고 cryptography 최신 버전을
@@ -33,7 +33,8 @@ import i18n
 import scoring
 
 VAPID_SUBJECT = "mailto:rf4trends@gmail.com"   # 푸시 서비스가 문제 시 연락할 주소(사이트 문의처와 동일)
-ALERT_WINDOW = "today"   # 임계값 비교는 24h 시간창 점수 기준(대시보드 기본 시간창)
+DEFAULT_WINDOW = "today"   # 활성도 알림이 보는 시간창 — 사용자가 내 정보에서 6h/24h를 고른다(D-107)
+DEFAULT_THRESHOLD = 70     # 활성도 알림을 켤 때 처음 채워지는 기준점수 — 사용자가 바꿀 수 있다(D-107)
 TTL_SEC = 6 * 60 * 60    # 기기가 꺼져 있으면 6시간까지만 보관 — 그보다 늦은 활성도 알림은 의미 없음
 
 SCHEMA = """
@@ -53,11 +54,22 @@ CREATE TABLE IF NOT EXISTS alert_settings (
     threshold REAL,                         -- NULL이면 활성도 알림 끔 (1~100)
     PRIMARY KEY (user_id, species)
 );
+CREATE TABLE IF NOT EXISTS alert_prefs (    -- 사용자별 활성도 알림 설정(D-107). 행이 없으면 기본값
+    user_id   INTEGER PRIMARY KEY,
+    window    TEXT NOT NULL DEFAULT 'today', -- 'today'(24h) 또는 '6h'
+    threshold REAL NOT NULL DEFAULT 70       -- 어종 알림을 켤 때 채워지는 기본 기준점수
+);
 """
 
 
 def init_db(conn):
     conn.executescript(SCHEMA)
+
+
+def get_prefs(conn, user_id):
+    """(window, threshold) — 사용자 활성도 알림 설정. 저장한 적 없으면 기본값(D-107)."""
+    row = conn.execute("SELECT window, threshold FROM alert_prefs WHERE user_id = ?", (user_id,)).fetchone()
+    return tuple(row) if row else (DEFAULT_WINDOW, DEFAULT_THRESHOLD)
 
 
 def _b64d(s):
@@ -158,7 +170,7 @@ def notify_cycle(conn, cycle_start, prev_store, new_store):
     ①트로피·레어 트로피: 이번 사이클에 처음 수집된(first_seen >= cycle_start) 트로피 이상 기록 — 기록은
       UNIQUE라 한 번만 '새로' 들어오므로 같은 기록으로 두 번 알리지 않는다. 태블릿이 오래 꺼졌다
       켜지면 주간 게시판에 남은 며칠 전 기록이 한꺼번에 '새로' 들어오므로, 잡은 날짜가 어제·오늘인 것만.
-    ②활성도: 직전 사이클 점수 < 임계값 <= 이번 점수일 때만(넘는 순간 1회). 서버 재시작 직후엔
+    ②활성도: 사용자가 고른 시간창(6h/24h, D-107)에서 직전 사이클 점수 < 임계값 <= 이번 점수일 때만(넘는 순간 1회). 서버 재시작 직후엔
       직전 스토어가 비어 비교를 건너뛴다(재시작마다 알림이 쏟아지지 않도록). 보낸 알림 수 반환."""
     if not enabled():
         return 0
@@ -190,13 +202,12 @@ def notify_cycle(conn, cycle_start, prev_store, new_store):
                 continue
             sent += send_to_user(conn, user_id, make)
 
-    prev = prev_store.get(ALERT_WINDOW, {})
-    cur = new_store.get(ALERT_WINDOW, {})
     settings = conn.execute("""
-        SELECT a.user_id, a.species, a.threshold FROM alert_settings a
-        WHERE a.threshold IS NOT NULL""").fetchall()
-    for user_id, species, threshold in settings:
-        old, card = prev.get(species), cur.get(species)
+        SELECT a.user_id, a.species, a.threshold, COALESCE(p.window, ?) FROM alert_settings a
+        LEFT JOIN alert_prefs p ON p.user_id = a.user_id
+        WHERE a.threshold IS NOT NULL""", (DEFAULT_WINDOW,)).fetchall()
+    for user_id, species, threshold, window in settings:
+        old, card = prev_store.get(window, {}).get(species), new_store.get(window, {}).get(species)
         if not (old and card and old["score"] < threshold <= card["score"]):
             continue
         def message(lang, species=species, card=card, threshold=threshold):

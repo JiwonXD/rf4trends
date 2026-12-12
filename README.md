@@ -1085,6 +1085,120 @@ D-51에서 "캐싱 설계가 필요하다"며 접어둔 기능이 두 단계(D-5
 - **검증**: 네 스위트 통과. 가짜 라벨 DB(900건)로 비교 출력·보류·가중치 동작 확인.
 - **파일**: tools/train_model.py
 
+`[변경]` **PC 홈 내 어종 맵 알약 인게임 순서(D-99)**
+
+- 내 어종 맵 알약이 이름순 대신 게임 안의 맵 순서로 나옴.
+- 목록에 없는 새 맵은 맨 뒤에 붙음.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1600 라이트·다크 캡처.
+- **파일**: rf4site/templates/dashboard.html
+
+`[기능추가]` **PC 홈 내 어종 맵 알약 순서 바꾸기·접기(D-100)**
+
+- 맵 알약을 끌어서 원하는 순서로 바꿀 수 있음. 순서는 브라우저에 기억됨.
+- 오른쪽 위 화살표로 맵 목록을 첫 줄만 보기·전체 보기로 접고 펼침.
+- 긴 맵 이름은 알약 최대폭에서 …로 잘림.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 브라우저로 끌기·새로고침 후 유지·접기 확인, 8개 언어·폭 1024~2560px 겹침 검사.
+- **파일**: rf4site/templates/dashboard.html, rf4site/ui_translations.csv
+
+`[기능추가]` **PC 홈 전체 목록 접기·펴기(D-101)**
+
+- 상단 헤더 언어 선택 왼쪽 사이드바 아이콘으로 왼쪽 전체 목록을 접으면 내 어종이 왼쪽 끝까지 넓어짐.
+- 같은 아이콘을 다시 누르면 펼침. 상태는 브라우저에 기억됨.
+- PC 내 어종 목록의 미끼가 어종 이름과 같은 색으로 또렷해짐.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1920 라이트·다크, 접힘·펼침·새로고침 후 유지 캡처.
+- **파일**: rf4site/templates/dashboard.html, rf4site/templates/base.html, rf4site/ui_translations.csv
+
+`[코드버그]` **내 어종 맵 알약에서 일부 어종만 나오던 문제 수정(D-102)**
+
+- 맵 알약을 켜면 그 맵에 사는 내 어종이 전부 나옴(대표 맵이 달라도, 비활성이어도).
+- 점수·미끼·건수는 그 맵 기준으로 바뀌고, 활성 어종이 점수순으로 위, 비활성은 흐리게 아래.
+- 알약 목록도 내 어종이 사는 맵 전부로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 샘플 데이터에서 곰 호수 결과가 전체 맵 필터와 같음을 확인.
+- **파일**: rf4site/templates/dashboard.html
+
+`[기능추가]` **PC 홈 내 어종 줄 두 줄 배치(D-103)**
+
+- 1줄에 이름·수역과 점수, 2줄에 미끼와 트로피·일반 건수가 나와 줄 높이가 줄어듦.
+- 즐겨찾기 별 자리는 그대로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 1920 라이트·다크 전후 캡처(샘플 아이콘).
+- **파일**: rf4site/templates/dashboard.html
+
+`[기능추가]` **다크모드 배경 남색 톤(D-104)**
+
+- 다크모드 배경·카드·구분선 색이 예전 화면의 어두운 남색 톤으로 돌아감(PC·모바일).
+- 글자색과 활성도 색은 그대로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC·모바일 홈·상세 다크 전후 캡처.
+- **파일**: rf4site/templates/_app_head.html, rf4site/templates/base.html
+
+`[기능추가]` **PC 내 어종 사진 칸 배경 단계별 진하기(D-105)**
+
+- 강한 활성·활성 어종의 사진 칸 배경이 더 진해져 탐색과 한눈에 구분됨.
+- 진하기는 강한 활성 > 활성 > 탐색 순서.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC 라이트·다크 캡처(단계별 샘플 줄).
+- **파일**: rf4site/templates/dashboard.html
+
+`[개선]` **수집 주기 10분 + 무작위 간격 + 차단 시 길게 쉬기(D-106)**
+
+- 공식 주간기록을 15분이 아니라 9~11분 사이 무작위 간격으로 수집함.
+- 공식 사이트가 403/429로 막으면 30분 → 60분 → 2시간 쉬고, 정상 수집이 한 번 되면 원래 간격으로.
+- 같은 판정 재제보가 갱신으로 묶이는 시간도 10분으로, 홈 안내문도 '10분 주기'로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 수집 루프를 가짜 수집 결과로 돌려 대기가 30·60·120·120분, 정상 후 9~11분, 다시 막히면 30분임을 확인.
+- **파일**: rf4site/app.py, rf4site/collector.py, rf4site/labels.py, rf4site/ui_translations.csv, rf4site/templates/dashboard.html, rf4site/templates/_app_script.html, rf4site/scoring.py, rf4site/push.py, rf4site/static/sw.js, tools/test_labels.py
+
+`[기능추가]` **푸시 알림 6h/24h·기본 기준점수 설정(D-107)**
+
+- 내 정보 › 푸시 알림에서 활성도 알림을 6h 점수로 받을지 24h 점수로 받을지 고를 수 있음.
+- 어종 알림을 켤 때 채워지는 기본 기준점수(원래 70)를 바꿀 수 있음.
+- 어종 알림 목록 일괄 줄 이름이 '보이는 어종 모두'에서 '모두'로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 6h 선택 시 24h 점수 변화로는 알림 없고 6h 점수가 넘을 때 알림, 기본 기준점수가 꺼진 어종 칸에 채워짐을 테스트. 모바일·PC 라이트·다크 캡처.
+- **파일**: rf4site/push.py, rf4site/app.py, rf4site/auth.py, rf4site/templates/me.html, rf4site/templates/_alert_buttons.html, rf4site/templates/_alert_list.html, rf4site/ui_translations.csv, tools/test_app.py
+
+`[버그수정]` **홈 첫 화면 깜빡임 제거(D-108)**
+
+- PC에서 전체 목록을 접어 뒀으면 처음부터 접힌 채로 그려짐(전엔 잠깐 펼쳐졌다 접힘).
+- 내 어종 목록이 처음부터 즐겨찾기한 어종만 보여줌(전엔 전 어종이 잠깐 보였다 줄어듦, PC·모바일).
+- 자동 새로고침 때 거르기·스크롤이 되살아날 때까지 이전 화면이 그대로 보임.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. HTML을 대시보드 스크립트 직전에서 1.5초 멈춰 보내는 프록시로 첫 화면을 고치기 전·후 캡처(PC·모바일), 자동 새로고침 복원은 복원 전 숨김·복원 뒤 거르기 적용을 확인.
+- **파일**: rf4site/templates/dashboard.html, rf4site/templates/_app_head.html, rf4site/templates/_app_script.html
+
+`[개선]` **버튼 즉시 반응 + 6h/24h 미끄러짐 + 점수 칸 정리(D-109)**
+
+- 즐겨찾기 별·알림 스위치·내 정보 설정이 누르는 순간 바뀌고, 서버 저장이 실패하면 원래대로 돌아감.
+- 내 정보 6h | 24h를 누르면 바탕이 옆 칸으로 미끄러짐.
+- 활성도 기준점수 칸이 숫자 폭에 맞게 좁아지고 숫자가 가운데로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 서버 응답을 1.5초 늦추거나 실패시키는 브라우저 테스트로 즉시 반영·실패 시 되돌림 확인(홈 줄 별·상세 즐겨찾기·어종 탭 별·알림 스위치·모두 줄·6h/24h). PC·모바일 라이트·다크 캡처.
+- **파일**: rf4site/templates/me.html, rf4site/templates/_alert_buttons.html, rf4site/templates/_alert_list.html, rf4site/templates/dashboard.html, rf4site/templates/onboarding.html, rf4site/templates/species.html
+
+`[기능추가]` **첫 방문 소개 팝업(D-110)**
+
+- 홈에 처음 들어오면(기존 회원 포함) 화면을 크게 덮는 소개가 한 번 뜸(홈·어종 상세·마이페이지·어종별 알림 4페이지).
+- 실제 화면 캡처 위에 기능 박스와 선, 짧은 설명 말풍선. PC·모바일, 라이트·다크 각각의 캡처.
+- 닫기·Esc·'시작하기'로 닫으면 다시 뜨지 않음. 비로그인 방문자는 그 브라우저에서 한 번.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과(회원·비로그인 첫 방문에 뜨고 본 뒤엔 사라짐, 비로그인 저장 401, 기존 회원도 한 번 보는 마이그레이션 테스트 추가). 8개 언어로 띄워 말풍선 겹침 확인.
+- **파일**: rf4site/templates/_tour.html, rf4site/static/tour/, rf4site/templates/dashboard.html, rf4site/templates/_app_script.html, rf4site/app.py, rf4site/auth.py, rf4site/ui_translations.csv, tools/test_auth.py
+
+`[개선]` **모바일 홈 목록 사진 칸 배경 단계별 진하기(D-111)**
+
+- 모바일 홈 목록도 PC 내 어종처럼 강한 활성·활성 어종 사진 칸 배경이 더 진해짐.
+- PC 전체 목록은 그대로.
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 모바일 라이트·다크 전후 캡처(단계별 샘플 줄).
+- **파일**: rf4site/templates/dashboard.html
+
+`[개선]` **첫 방문 소개 한 장짜리 이미지 + 브라우저 언어 자동(D-112)**
+
+- 박스·선·말풍선이 캡처와 따로 뜨지 않고 처음부터 한 이미지로 보임(언어별 이미지).
+- 팝업이 열릴 때 4장을 미리 받아, 페이지를 넘길 때 로딩이 없음.
+- 언어를 고른 적 없는 방문자는 브라우저 언어로 사이트가 보임(지원하지 않는 언어면 영어).
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. 브라우저에서 팝업을 열 때 이미지 요청 4개만 나가고 넘길 땐 요청이 없는 것, PC 한국어·모바일 독일어 화면 확인. 브라우저 언어별 화면 언어 테스트 추가.
+- **파일**: rf4site/templates/_tour.html, rf4site/templates/_tour_draw.html, rf4site/templates/dashboard.html, rf4site/app.py, rf4site/i18n.py, rf4site/static/tour/, tools/tour_bake.js, tools/test_app.py
+
+`[기능추가]` **첫 방문 소개 앱 설치 안내 + X 중복 수정(D-113)**
+
+- 모바일 소개 화면에 닫기 버튼(X)이 두 개 보이던 것 수정.
+- 마지막 페이지에 앱 설치 안내 추가(안드로이드: Play 스토어에서 설치 / 아이폰: Safari 공유 → 홈 화면에 추가, PC에도 같은 안내).
+- **검증**: test_app·test_auth·test_labels·test_scoring 네 스위트 통과. PC·모바일 실제 팝업 화면 확인, 이미지 요청은 열 때 5개뿐.
+- **파일**: rf4site/templates/_tour.html, rf4site/templates/_tour_draw.html, rf4site/static/tour/, rf4site/ui_translations.csv, tools/tour_bake.js
+
 ---
 
 ## 부록 — 운영 환경

@@ -39,17 +39,17 @@ c.post("/signup", data={"username":"admin","password":"secret123","nickname":"ad
 # 라벨 저장
 r = c.post("/api/label/검은 잉어", data={"label":"강한 활성","window":"today","waterbody":"곰 호수"})
 check("라벨 저장 성공", r.status_code==200)
-# 같은 어종을 15분 내에 다시 라벨 (다른 값) → 새 행이 아니라 기존 행 갱신 (연타 방지, D-52)
+# 같은 어종을 10분 내에 다시 라벨 (다른 값) → 새 행이 아니라 기존 행 갱신 (연타 방지, D-52)
 r = c.post("/api/label/검은 잉어", data={"label":"활성","window":"today","waterbody":"곰 호수"})
 check("같은 어종 재라벨 성공", r.status_code==200)
 # 잘못된 라벨 거부
 r = c.post("/api/label/검은 잉어", data={"label":"이상한값","window":"today","waterbody":"곰 호수"})
 check("잘못된 라벨 거부", r.status_code==400)
 
-# DB 확인: 15분 내 재제보는 갱신되어 행 1개만 남고, 스냅샷은 최신 값으로 저장됐는지
+# DB 확인: 10분 내 재제보는 갱신되어 행 1개만 남고, 스냅샷은 최신 값으로 저장됐는지
 conn = sqlite3.connect("rf4.db")
 rows = conn.execute("SELECT label, n_total, consistency, top_bait, top_waterbody, family_consistency FROM labels ORDER BY id").fetchall()
-check("15분 내 재제보는 행 1개(갱신)", len(rows)==1)
+check("10분 내 재제보는 행 1개(갱신)", len(rows)==1)
 check("라벨이 최신 값으로 갱신", rows[0][0]=='활성')
 check("스냅샷 박제됨(n_total, 미끼)", rows[0][1] is not None and rows[0][3]=='크랜베리')
 check("단일 수역 스냅샷(곰 호수, 6건)", rows[0][4]=='곰 호수' and rows[0][1]==6)
@@ -91,7 +91,7 @@ lcount = conn.execute("SELECT COUNT(*) FROM labels").fetchone()[0]
 conn.close()
 check("정리 후에도 라벨 보존", lcount==1)
 
-# 15분 내 재제보 = 갱신 (연타 방지, D-52) — labels.add_label 직접 호출로 회귀 검증
+# 10분 내 재제보 = 갱신 (연타 방지, D-52) — labels.add_label 직접 호출로 회귀 검증
 import auth
 import labels as labels_mod
 
@@ -117,41 +117,41 @@ labels_mod.add_label(rconn, uid_r, "회귀어종", "탐색", _mk_card("회귀호
 labels_mod.add_label(rconn, uid_r, "회귀어종", "활성", _mk_card("회귀호수", n_total=5), "user")
 rows1 = rconn.execute(
     "SELECT label, n_total FROM labels WHERE user_id=? AND species='회귀어종'", (uid_r,)).fetchall()
-check("15분룰: 같은 키 연속 재제보는 행 1개", len(rows1)==1)
-check("15분룰: 라벨이 최신 값으로 갱신", rows1[0][0]=="활성")
-check("15분룰: 스냅샷도 최신 값으로 갱신", rows1[0][1]==5)
+check("10분룰: 같은 키 연속 재제보는 행 1개", len(rows1)==1)
+check("10분룰: 라벨이 최신 값으로 갱신", rows1[0][0]=="활성")
+check("10분룰: 스냅샷도 최신 값으로 갱신", rows1[0][1]==5)
 
 # 2) window 다르면 별개 행
 labels_mod.add_label(rconn, uid_r, "회귀어종2", "탐색", _mk_card("회귀호수", window="today"), "user")
 labels_mod.add_label(rconn, uid_r, "회귀어종2", "탐색", _mk_card("회귀호수", window="6h"), "user")
 cnt2 = rconn.execute(
     "SELECT COUNT(*) FROM labels WHERE user_id=? AND species='회귀어종2'", (uid_r,)).fetchone()[0]
-check("15분룰: window 다르면 별개 행", cnt2==2)
+check("10분룰: window 다르면 별개 행", cnt2==2)
 
 # 3) 수역 다르면 별개 행
 labels_mod.add_label(rconn, uid_r, "회귀어종3", "탐색", _mk_card("회귀호수A"), "user")
 labels_mod.add_label(rconn, uid_r, "회귀어종3", "탐색", _mk_card("회귀호수B"), "user")
 cnt3 = rconn.execute(
     "SELECT COUNT(*) FROM labels WHERE user_id=? AND species='회귀어종3'", (uid_r,)).fetchone()[0]
-check("15분룰: 수역 다르면 별개 행", cnt3==2)
+check("10분룰: 수역 다르면 별개 행", cnt3==2)
 
-# 4) 기존 행의 labeled_at을 16분 전으로 돌린 뒤 재제보 → 새 행(2행)
+# 4) 기존 행의 labeled_at을 11분 전으로 돌린 뒤 재제보 → 새 행(2행)
 labels_mod.add_label(rconn, uid_r, "회귀어종4", "탐색", _mk_card("회귀호수"), "user")
 rconn.execute(
-    "UPDATE labels SET labeled_at = datetime('now', '-16 minutes') WHERE user_id=? AND species='회귀어종4'",
+    "UPDATE labels SET labeled_at = datetime('now', '-11 minutes') WHERE user_id=? AND species='회귀어종4'",
     (uid_r,))
 rconn.commit()
 labels_mod.add_label(rconn, uid_r, "회귀어종4", "활성", _mk_card("회귀호수"), "user")
 cnt4 = rconn.execute(
     "SELECT COUNT(*) FROM labels WHERE user_id=? AND species='회귀어종4'", (uid_r,)).fetchone()[0]
-check("15분룰: 15분 지난 뒤 재제보는 새 행", cnt4==2)
+check("10분룰: 10분 지난 뒤 재제보는 새 행", cnt4==2)
 
 # 5) 갱신이 weekly_ranking의 활동 카운트를 늘리지 않는지
 since_r = "2020-01-01 00:00:00"
 before_count = labels_mod.my_activity(rconn, uid_r, since_r)
 labels_mod.add_label(rconn, uid_r, "회귀어종", "강한 활성", _mk_card("회귀호수", n_total=9), "user")
 after_count = labels_mod.my_activity(rconn, uid_r, since_r)
-check("15분룰: 갱신은 활동 카운트를 늘리지 않음", after_count==before_count)
+check("10분룰: 갱신은 활동 카운트를 늘리지 않음", after_count==before_count)
 
 rconn.close()
 

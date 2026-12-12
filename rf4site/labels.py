@@ -10,7 +10,7 @@ VALID_LABELS = {"강한 활성", "활성", "탐색", "비활성"}
 # 수집 주기(app.py COLLECT_INTERVAL_MIN)와 동일 — 같은 주기 내 재제보는 새로운 관측이
 # 아니라 직전 판단의 정정으로 보고 기존 스냅샷을 갱신한다. 연타로 리더보드 제보 횟수를
 # 부풀리는 것은 막되, 마음이 바뀐 정정은 그대로 허용하기 위함(D-52).
-REREPORT_UPDATE_MIN = 15
+REREPORT_UPDATE_MIN = 10
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS labels (

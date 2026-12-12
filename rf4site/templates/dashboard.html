@@ -3,6 +3,7 @@
 {% block body_attrs %} data-live="{{ score_stamp() }}"{% endblock %}
 {% block tab %}home{% endblock %}
 {% block parent %}{% endblock %}
+{% block head_btn %}{% if has_data and cards %}<button type="button" class="icon-btn tap lfold" aria-expanded="true" aria-label="{{ t('전체 목록 접기·펴기') }}" title="{{ t('전체 목록 접기·펴기') }}"><svg class="i" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="3"/><path d="M9.5 4.5v15"/></svg></button>{% endif %}{% endblock %}
 {% block head %}
 <style>
 .dash { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 32px; }
@@ -115,8 +116,23 @@
   #mcards .row::before { content: ''; position: absolute; left: 4px; top: 10px; bottom: 10px; width: 4px; border-radius: 2px; background: var(--s); }
   :is(#cards, #mcards) .row:not(.dim) .fav { grid-area: 1 / 5 / 4 / 6; }
   :is(#cards, #mcards) .row .bt i { display: none; }
+  #mcards .row .bt { color: var(--text); }   /* 내 어종은 미끼도 이름과 같은 색으로 또렷하게(D-101) */
+  /* 내 어종 줄은 두 줄(D-103): 1줄 이름·수역 … 점수, 2줄 미끼 … 트로피·일반 건수. 별은 그대로 두 줄 가운데 */
+  #mcards .row:not(.dim) .sq { grid-row: 1 / 3; }
+  #mcards .row .wb { grid-column: 3 / 4; }
+  #mcards .row .rsc { grid-area: 1 / 4 / 2 / 5; justify-self: end; align-self: baseline; }
+  #mcards .row .bt { grid-area: 2 / 2 / 3 / 4; }
+  #mcards .row .s2 { grid-area: 2 / 4 / 3 / 5; justify-self: end; white-space: nowrap; }
+  #mcards .row:not(.dim) .fav { grid-area: 1 / 5 / 3 / 6; }
+  /* 내 어종 사진 칸 배경 진하기(D-105): 강한 활성 32% > 활성 28% > 탐색은 기본 16% (셋 다 16%일 땐 활성·탐색이 비슷해 보였음) */
+  #mcards .st-strong .sq.pic { background: color-mix(in srgb, var(--s) 32%, var(--surface)); }
+  #mcards .st-active .sq.pic { background: color-mix(in srgb, var(--s) 28%, var(--surface)); }
 }
 .mcol { display: none; }
+/* 첫 화면(D-108): 스크립트가 거르기 전에도 내 어종 목록엔 즐겨찾기만 — 전체가 잠깐 보였다 줄어드는 깜빡임 방지. 첫 apply() 뒤 boot를 뗀다 */
+.dash.boot #mcards .row[data-mine="0"] { display: none; }
+@media (max-width: 1023px) { .dash.boot #cards .row[data-mine="0"] { display: none; } }
+.lfold { display: none; }   /* 전체 목록 접기(D-101)는 PC만 */
 /* PC 3열(D-79): 왼쪽 전체 목록 · 가운데 내 어종 목록 · 오른쪽 사이드바(뜨는 어종 타일 + 순위 패널). 두 목록을 접지 않고 나란히 */
 @media (min-width: 1024px) {
   .dash { grid-template-columns: 340px minmax(0, 1fr) 320px; grid-template-areas: "lib mine trend" "lib mine panels"; grid-template-rows: auto 1fr; gap: 0 24px; align-items: start; }
@@ -156,8 +172,18 @@
   .mcol .lib-head h2 { font-size: 26px; }
   /* 내 어종 맵 토글(D-96): 제목 옆 빈 자리에 내 어종에 있는 맵마다 알약 하나. 켠 맵들만 보이고, 다 끄면 전부 */
   .mcol .lib-head { align-items: center; gap: 16px; }
-  .mwb { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 6px; }   /* 제목 오른쪽 남는 폭 전부가 알약 자리 — 맵 이름 길이(언어)에 따라 그 안에서 줄바꿈 */
-  .mwb .chip { padding: 5px 12px; font-size: 13px; }
+  .mwb { flex: 1; min-width: 0; margin-bottom: -6px; }   /* 제목 오른쪽 남는 폭 전부가 알약 자리 — 맵 이름 길이(언어)에 따라 그 안에서 줄바꿈 */
+  .mwb .chip { display: inline-block; vertical-align: top; max-width: min(140px, 100%); overflow: hidden; text-overflow: ellipsis; margin: 0 6px 6px 0; padding: 5px 12px; font-size: 13px; }   /* 긴 맵 이름은 … 로(한국어는 다 들어가는 폭) */
+  .mwb .chip.drag { opacity: .4; }
+  /* 맵 목록 접기·펴기(D-100): 알약 영역 오른쪽 위 화살표 하나(float라 아래 줄 알약은 그 밑까지 채운다). 접으면 첫 줄만 */
+  .mfold { float: right; display: grid; place-items: center; width: 30px; height: 30px; margin: 0 -6px 6px 6px; border: 0; border-radius: 999px; background: none; color: var(--faint); cursor: pointer; }
+  .mfold svg.i { width: 18px; height: 18px; transition: transform .15s; }
+  .mfold[aria-expanded="false"] svg.i { transform: rotate(180deg); }
+  .mwb.fold { overflow: hidden; }
+  /* 전체 목록 접기·펴기(D-101): 상단 헤더 언어 선택 왼쪽 아이콘 버튼. 접으면 왼쪽 열이 통째로 빠지고 내 어종이 그 자리까지 */
+  .lfold { display: inline-grid; }
+  .dash.lfolded { grid-template-columns: minmax(0, 1fr) 320px; grid-template-areas: "mine trend" "mine panels"; }
+  .dash.lfolded .lib:not(.mcol) { display: none; }
   .lib:not(.mcol) .lib-head h2 { font-size: 18px; }
   .lib:not(.mcol) { background: none; padding-left: 0; padding-right: 0; }
   .lib:not(.mcol) #lq { background: var(--surface); }
@@ -172,6 +198,9 @@
 /* 모바일: 순위 패널은 순위 탭으로 */
 @media (max-width: 759px) {
   .wbsel { display: none; }   /* 맵 필터는 PC·태블릿만(D-85) */
+  /* 사진 칸 배경 진하기 모바일에도(D-111): PC 내 어종(D-105)과 같게 강한 활성 32% > 활성 28% > 탐색은 기본 16% */
+  #cards .st-strong .sq.pic { background: color-mix(in srgb, var(--s) 32%, var(--surface)); }
+  #cards .st-active .sq.pic { background: color-mix(in srgb, var(--s) 28%, var(--surface)); }
   .panels { display: none; }
   .trend .sec-h { margin-top: 8px; }
   /* 다섯 개가 화면 폭을 꽉 채운다 */
@@ -210,11 +239,12 @@
 {% if not has_data %}
   <div class="empty">
     {{ t("수집된 데이터가 없습니다.") }}<br>
-    <span style="font-size:13px">{{ t("서버가 15분 주기로 자동 수집합니다 — 첫 수집이 끝나면 채워집니다.") }}</span>
+    <span style="font-size:13px">{{ t("서버가 10분 주기로 자동 수집합니다 — 첫 수집이 끝나면 채워집니다.") }}</span>
   </div>
 {% endif %}
 
-<div class="dash">
+<div class="dash{{ ' boot' if username }}">
+<script>try { if (localStorage.getItem('libFold') === '1') document.currentScript.parentNode.classList.add('lfolded'); } catch (e) {}   // 접힌 전체 목록(D-101)을 그리기 전에 접어 둔다(첫 화면 깜빡임 방지, D-108)</script>
   <section class="trend">
     <h2 class="sec-h">{{ t("지금 뜨는 어종") }} <small>{{ t("활성도 점수 기준") }}</small></h2>
     {% if active_top %}
@@ -293,7 +323,7 @@
     {% endif %}
   </section>
   <section class="lib mcol">
-    <div class="lib-head"><h2>{{ t("내 어종") }}</h2>{% if username and cards %}<span class="mwb" role="group" aria-label="{{ t('맵으로 거르기') }}"></span>{% endif %}</div>
+    <div class="lib-head"><h2>{{ t("내 어종") }}</h2>{% if username and cards %}<span class="mwb" role="group" aria-label="{{ t('맵으로 거르기') }}"><button type="button" class="mfold tap" aria-expanded="true" aria-label="{{ t('맵 목록 접기·펴기') }}"><svg class="i" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></button></span>{% endif %}</div>
     {% if not username %}
     <p class="notice"><a href="/login">{{ t("로그인") }}</a>{{ t("하면 선호 어종만 모아볼 수 있어요.") }}</p>
     {% elif cards %}
@@ -314,6 +344,63 @@
   const pc = matchMedia('(min-width: 1024px)');   // PC는 왼쪽이 늘 전체, 내 어종은 가운데 열(D-79)
   let want = '', wb = '', scope = scopes.length && !pc.matches ? 'mine' : 'all';
   const mwb = document.querySelector('.mwb'), mon = new Set();   // 내 어종 맵 토글(D-96): 켠 맵들
+  {% set morder = ['모기 호수', '엘크 호수', '굽이치는 개울', '올드 버그 호수', '벨라야 강', '쿠오리 호수', '곰 호수', '볼호프 강', '세베르스키 도네츠 강', '수라 강', '라도가 호수', '엠버 호수', '라도가 군도', '악투바 강', '카퍼 호수', '니즈냐야 퉁구스카 강', '야마 강', '노르웨이 해'] %}const MKO = {{ morder | tojson }};   // 인게임 맵 순서(D-99)
+  {% set wn = namespace(d={}) %}{% for c in cards or [] %}{% for w in (c.by_water or {}) %}{% set _ = wn.d.update({w: tr_name('waterbodies', w)}) %}{% endfor %}{% endfor %}const WBN = {{ wn.d | tojson }};   // 맵 원문 이름 → 화면 이름
+  // 사용자가 알약을 끌어 바꾼 순서(D-100): 이 브라우저에 맵 원문 이름으로 저장(언어를 바꿔도 유지). 없으면 인게임 순서
+  let msaved = JSON.parse(localStorage.getItem('mwbOrder') || '[]');
+  if (mwb) mwb.addEventListener('dragover', e => {   // 끄는 동안 놓일 자리로 바로 옮겨 보여준다
+    const d = mwb.drag, t = e.target.closest('.chip');
+    if (!d) return;
+    e.preventDefault();
+    if (!t || t === d) return;
+    const kids = [...mwb.querySelectorAll('.chip')];
+    mwb.insertBefore(d, kids.indexOf(d) < kids.indexOf(t) ? t.nextSibling : t);
+  });
+  const mfold = document.querySelector('.mfold');   // 접기·펴기(D-100): 이 브라우저에 기억
+  if (mfold) {
+    const fold = on => { mwb.classList.toggle('fold', on); mfold.setAttribute('aria-expanded', !on); };
+    fold(localStorage.getItem('mwbFold') === '1');
+    mfold.addEventListener('click', () => { const on = !mwb.classList.contains('fold'); fold(on); localStorage.setItem('mwbFold', on ? '1' : '0'); apply(); });
+  }
+  const lfold = document.querySelector('.lfold');   // 전체 목록 접기·펴기(D-101): 이 브라우저에 기억
+  if (lfold) {
+    const dash = document.querySelector('.dash');
+    const fold = on => { dash.classList.toggle('lfolded', on); lfold.setAttribute('aria-expanded', !on); };
+    fold(localStorage.getItem('libFold') === '1');
+    lfold.addEventListener('click', () => { const on = !dash.classList.contains('lfolded'); fold(on); localStorage.setItem('libFold', on ? '1' : '0'); });
+  }
+  const mrank = k => { const j = msaved.indexOf(k); if (j >= 0) return j; const i = MKO.indexOf(k); return msaved.length + (i < 0 ? MKO.length : i); };
+  const T = { st: {{ {'강한 활성': t('강한 활성'), '활성': t('활성'), '탐색': t('탐색'), '비활성': t('비활성')} | tojson }},
+              tro: {{ t("트로피") | tojson }}, gun: {{ t("건") | tojson }}, rare: {{ t("(레어") | tojson }}, nor: {{ t("· 일반") | tojson }} };
+  const paint = (r, d, name) => {   // 줄을 한 맵의 점수·상태·미끼·건수로 바꿔 그린다(전체 맵 필터·내 어종 맵 알약 공용)
+    const [score, state, cls, bait, tro, rare, nor] = d;
+    r.dataset.state = state;
+    r.dataset.sc = score;
+    r.dataset.off = state === '비활성' ? '1' : '0';
+    if (r.classList.contains('dim')) return;   // 대표값부터 비활성인 줄은 그대로(비활성 모양)
+    r.className = r.className.replace(/st-\w+/, 'st-' + cls);
+    r.classList.toggle('dim', state === '비활성');   // 그 맵에선 비활성 — '모든 맵'의 비활성 줄처럼 흐리게, 점수 없이
+    const sc = r.querySelector('.rsc') || r.querySelector('.sq.num');
+    if (sc) sc.textContent = state === '비활성' ? (sc.classList.contains('rsc') ? '' : '–') : score;
+    r.querySelector('.badge').textContent = T.st[state];
+    r.querySelector('.wb').textContent = name;
+    const bt = r.querySelector('.bt');
+    if (bt) { bt.lastChild.textContent = bait; bt.hidden = !bait; }
+    r.querySelector('.s2').textContent = `${T.tro} ${tro}${T.gun}${rare ? ` ${T.rare} ${rare})` : ''} ${T.nor} ${nor}${T.gun}`;
+  };
+  // 내 어종 맵 알약(D-102): 켠 맵에 사는 내 어종 전부를 그 맵 값으로(여러 개 켜면 그중 가장 좋은 맵). 활성 먼저 점수순, 다 끄면 원래대로
+  const mlist = document.getElementById('mcards'), mall = mlist ? [...mlist.querySelectorAll('.row')] : [];
+  const mkeep = mall.map(r => ({ html: r.innerHTML, cls: r.className, state: r.dataset.state }));
+  const mpaint = () => {
+    mall.forEach((r, i) => {
+      r.innerHTML = mkeep[i].html; r.className = mkeep[i].cls; r.dataset.state = mkeep[i].state;
+      const all = JSON.parse(r.dataset.wb || '{}');
+      const k = [...mon].filter(x => all[x]).sort((a, b) => ((all[a][1] === '비활성') - (all[b][1] === '비활성')) || ((all[b][0] || 0) - (all[a][0] || 0)))[0];
+      r.dataset.inwb = k ? '1' : '0';
+      if (k) paint(r, all[k], WBN[k] || k);
+    });
+    (mon.size ? [...mall].sort((a, b) => (b.dataset.inwb - a.dataset.inwb) || (a.dataset.off - b.dataset.off) || (b.dataset.sc - a.dataset.sc)) : mall).forEach(r => mlist.appendChild(r));
+  };
   const ready = {{ scores_ready | tojson }};   // 스토어가 차기 전엔 '전체'에 내 어종만 있어, 그 사이엔 집계 중으로 보여준다
   const apply = () => {
     scopes.forEach(b => b.classList.toggle('on', b.dataset.scope === scope));
@@ -331,20 +418,31 @@
     const allwait = document.getElementById('allwait');
     if (allwait) allwait.style.display = wait ? 'block' : 'none';
     let mine = 0;
-    const mrows = [...document.querySelectorAll('#mcards .row')], mw = r => (r.querySelector('.wb') || {}).textContent || '';
-    if (mwb) {   // 맵 알약은 지금 내 어종에 있는 맵만, 이름순(즐겨찾기가 바뀌어도 자리가 뒤섞이지 않게)
-      const maps = [...new Set(mrows.filter(r => r.dataset.mine === '1').map(mw).filter(Boolean))].sort((a, b) => a.localeCompare(b));
-      mon.forEach(m => { if (!maps.includes(m)) mon.delete(m); });
-      mwb.innerHTML = '';
+    if (mwb) {   // 맵 알약은 내 어종이 사는 맵 전부(서식 수역 포함), 사용자가 끌어 정한 순서 → 인게임 순서(즐겨찾기가 바뀌어도 자리가 뒤섞이지 않게). 목록에 없는 새 맵은 뒤에 이름순
+      const maps = [...new Set(mall.filter(r => r.dataset.mine === '1').flatMap(r => Object.keys(JSON.parse(r.dataset.wb || '{}'))))]
+        .sort((a, b) => mrank(a) - mrank(b) || (WBN[a] || a).localeCompare(WBN[b] || b));
+      const gone = [...mon].filter(m => !maps.includes(m));
+      gone.forEach(m => mon.delete(m));
+      if (gone.length) mpaint();
+      mwb.querySelectorAll('.chip').forEach(x => x.remove());
       maps.forEach(m => {
         const b = document.createElement('button');
-        b.type = 'button'; b.className = 'chip tap' + (mon.has(m) ? ' on' : ''); b.textContent = m;
+        b.type = 'button'; b.className = 'chip tap' + (mon.has(m) ? ' on' : ''); b.textContent = b.title = WBN[m] || m; b.dataset.k = m;
         b.setAttribute('aria-pressed', mon.has(m));
-        b.addEventListener('click', () => { mon.has(m) ? mon.delete(m) : mon.add(m); apply(); });
+        b.addEventListener('click', () => { mon.has(m) ? mon.delete(m) : mon.add(m); mpaint(); apply(); });
+        b.draggable = true;
+        b.addEventListener('dragstart', e => { e.dataTransfer.effectAllowed = 'move'; mwb.drag = b; setTimeout(() => b.classList.add('drag')); });
+        b.addEventListener('dragend', () => {
+          b.classList.remove('drag'); mwb.drag = null;
+          const now = [...mwb.querySelectorAll('.chip')].map(x => x.dataset.k);
+          msaved = [...now, ...[...msaved, ...MKO].filter((k, i, all) => !now.includes(k) && all.indexOf(k) === i)];
+          localStorage.setItem('mwbOrder', JSON.stringify(msaved));
+        });
         mwb.appendChild(b);
       });
     }
-    mrows.forEach(r => { const show = r.dataset.mine === '1' && (!mon.size || mon.has(mw(r))); r.style.display = show ? '' : 'none'; if (show) mine++; });
+    if (mwb && mwb.querySelector('.chip')) mwb.style.maxHeight = mwb.classList.contains('fold') ? mwb.querySelector('.chip').offsetHeight + 'px' : '';
+    mall.forEach(r => { const show = r.dataset.mine === '1' && (!mon.size || r.dataset.inwb === '1'); r.style.display = show ? '' : 'none'; if (show) mine++; });
     const mnone = document.getElementById('mnone');
     if (mnone) mnone.style.display = mine ? 'none' : 'block';
   };
@@ -366,8 +464,6 @@
     const list = document.getElementById('cards');
     const rows = [...list.querySelectorAll('.row')];
     const keep = rows.map(r => ({ html: r.innerHTML, cls: r.className, state: r.dataset.state }));
-    const T = { st: {{ {'강한 활성': t('강한 활성'), '활성': t('활성'), '탐색': t('탐색'), '비활성': t('비활성')} | tojson }},
-                tro: {{ t("트로피") | tojson }}, gun: {{ t("건") | tojson }}, rare: {{ t("(레어") | tojson }}, nor: {{ t("· 일반") | tojson }} };
     wbf.querySelector('.wbmenu').addEventListener('click', e => {
       const opt = e.target.closest('[data-wb]');
       if (!opt) return;
@@ -381,21 +477,7 @@
         r.innerHTML = keep[i].html; r.className = keep[i].cls; r.dataset.state = keep[i].state;
         const d = wb && r.dataset.wb ? JSON.parse(r.dataset.wb)[wb] : null;
         r.dataset.inwb = d ? '1' : '0';
-        if (!d) return;
-        const [score, state, cls, bait, tro, rare, nor] = d;
-        r.dataset.state = state;
-        r.dataset.sc = score;
-        r.dataset.off = state === '비활성' ? '1' : '0';
-        if (r.classList.contains('dim')) return;   // 대표값부터 비활성인 줄은 그대로(비활성 모양)
-        r.className = r.className.replace(/st-\w+/, 'st-' + cls);
-        r.classList.toggle('dim', state === '비활성');   // 그 맵에선 비활성 — '모든 맵'의 비활성 줄처럼 흐리게, 점수 없이
-        const sc = r.querySelector('.rsc') || r.querySelector('.sq.num');
-        if (sc) sc.textContent = state === '비활성' ? (sc.classList.contains('rsc') ? '' : '–') : score;
-        r.querySelector('.badge').textContent = T.st[state];
-        r.querySelector('.wb').textContent = name;
-        const bt = r.querySelector('.bt');
-        if (bt) { bt.lastChild.textContent = bait; bt.hidden = !bait; }
-        r.querySelector('.s2').textContent = `${T.tro} ${tro}${T.gun}${rare ? ` ${T.rare} ${rare})` : ''} ${T.nor} ${nor}${T.gun}`;
+        if (d) paint(r, d, name);
       });
       // 그 맵의 어종 전부: 활성 먼저 점수순, 비활성은 아래로(점수순)
       const order = wb ? [...rows].sort((a, b) => (b.dataset.inwb - a.dataset.inwb) || (a.dataset.off - b.dataset.off) || (b.dataset.sc - a.dataset.sc)) : rows;
@@ -414,6 +496,7 @@
     apply();
   }));
   apply();
+  document.querySelector('.dash').classList.remove('boot');
 
   // PC 줄 별(D-78): 누르면 상세로 가지 않고 즐겨찾기만 토글. 내 어종에서 빼면 그 줄은 목록에서 빠진다
   let last = null;   // 직전에 누른 별(Shift+클릭 범위의 시작)
@@ -428,15 +511,17 @@
     const range = e.shiftKey && last && last.list === list && j >= 0 ? rows.slice(Math.min(i, j), Math.max(i, j) + 1) : [r];
     const to = range.length > 1 ? last.to : r.dataset.mine === '1' ? '0' : '1';
     last = { list, row: r, to };
-    const done = await Promise.all(range.filter(x => x.dataset.mine !== to).map(async x => {
-      const res = await fetch('/api/favorites/' + encodeURIComponent(x.dataset.sp), { method: to === '1' ? 'POST' : 'DELETE' });
-      if (res.ok) mark(x.dataset.sp, to);
-      return res.ok;
-    }));
-    if (!done.includes(true)) return;
+    // 화면 먼저 바꾸고 서버 요청은 뒤에서(D-109). 실패한 어종만 원래대로 되돌림
+    const sps = range.filter(x => x.dataset.mine !== to).map(x => x.dataset.sp);
+    if (!sps.length) return;
+    sps.forEach(sp => mark(sp, to));
     star.classList.add('pop');
     setTimeout(() => star.classList.remove('pop'), 150);
     setTimeout(apply, to === '0' ? 250 : 0);
+    const ok = await Promise.all(sps.map(sp => fetch('/api/favorites/' + encodeURIComponent(sp), { method: to === '1' ? 'POST' : 'DELETE' }).then(res => res.ok, () => false)));
+    if (ok.every(Boolean)) return;
+    sps.forEach((sp, n) => { if (!ok[n]) mark(sp, to === '1' ? '0' : '1'); });
+    apply();
   });
   // Shift+클릭이 줄 사이 글자를 선택하지 않게
   document.querySelector('.dash').addEventListener('mousedown', e => { if (e.shiftKey && e.target.closest('.fav')) e.preventDefault(); });
@@ -575,8 +660,9 @@
     if (e.target.closest('.swipe-fav')) {
       const t = layer.row;
       const on = t.dataset.mine === '1';
-      const res = await fetch('/api/favorites/' + encodeURIComponent(t.dataset.sp), { method: on ? 'DELETE' : 'POST' });
-      if (!res.ok) return;
+      // 화면 먼저 바꾸고 서버 요청은 뒤에서(D-109). 실패하면 별만 되돌림
+      fetch('/api/favorites/' + encodeURIComponent(t.dataset.sp), { method: on ? 'DELETE' : 'POST' })
+        .then(res => res.ok, () => false).then(ok => { if (!ok) { mark(t.dataset.sp, on ? '1' : '0'); if (layer.row === t) layer.dataset.on = on ? '1' : '0'; apply(); } });
       mark(t.dataset.sp, layer.dataset.on = on ? '0' : '1');
       layer.classList.add('pop');
       setTimeout(() => layer.classList.remove('pop'), 150);
@@ -596,4 +682,5 @@
   });
 })();
 </script>
+{% if show_tour %}{% include "_tour_draw.html" if tour_bake else "_tour.html" %}{% endif %}{# 첫 방문 소개(D-110) #}
 {% endblock %}

@@ -7,7 +7,7 @@
 <title>{% block title %}{{ t("RF4 트렌드") }}{% endblock %}</title>
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#0d141d" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="/static/icon-192.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 {% include "_app_head.html" %}
@@ -61,6 +61,7 @@ main { min-width: 0; padding-bottom: 40px; }
     </small>
   </a>
   <div class="controls">
+    {% block head_btn %}{% endblock %}{# 페이지별 헤더 버튼(D-101 홈 전체 목록 접기) #}
     <span class="pc-only">{% include "language.html" %}</span>
     <nav class="seg">
       <a href="?window=6h" class="tap{{ ' on' if window == '6h' }}">6h</a>

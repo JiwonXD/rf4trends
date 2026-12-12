@@ -2,6 +2,8 @@
 <script>
 // 저장된 테마를 그리기 전에 적용(깜빡임 방지). 저장값이 없으면 기기 설정을 따른다.
 try { var th = localStorage.getItem('rf4-theme'); if (th === 'light' || th === 'dark') document.documentElement.dataset.theme = th; } catch (e) {}
+// 자동 새로고침(D-89)으로 다시 불러온 화면은 거르기·스크롤을 되살릴 때까지 숨긴다 — 그동안 브라우저가 이전 화면을 그대로 보여준다(D-108)
+try { var kp = JSON.parse(sessionStorage.getItem('rf4-keep')); if (kp && kp.p === location.pathname + location.search) document.documentElement.classList.add('rf4-keep'); } catch (e) {}
 // 화면 전환 방향: 어종 상세로 들어가면 push, 나오면 pop, 탭끼리는 fade (크롬 계열만, 미지원 브라우저는 그냥 이동)
 addEventListener('pagereveal', function (e) {
   try {
@@ -13,6 +15,7 @@ addEventListener('pagereveal', function (e) {
 });
 </script>
 <style>
+html.rf4-keep body { visibility: hidden; }
 /* 상태색 — 다크는 기존 토큰 그대로, 라이트는 같은 색 계열을 진하게(흰 바탕 가독성) */
 :root {
   --bg: #ffffff; --surface: #f4f5f7; --surface-2: #e9ebee; --line: #e3e6ea;
@@ -26,24 +29,24 @@ addEventListener('pagereveal', function (e) {
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f1012; --surface: #1b1c1f; --surface-2: #27282c; --line: #2a2b30;
+    --bg: #0d141d; --surface: #141e2a; --surface-2: #1a2736; --line: #243447;
     --text: #ffffff; --muted: #a7abb3; --faint: #6f737b;
     --strong: #49A9FF; --active: #E4C630; --unclear: #687C3E; --off: #6b7480;
     --on-strong: #06121f; --on-active: #1a1600; --on-unclear: #fff; --on-off: #fff;
     --accent: #49A9FF; --on-accent: #06121f;
     --warn: #e0a13e; --star: #E4C630; --ok: #36c98e; --err: #e0635a; --rare: #6fb7ff; --trophy: #4fd6a5;
-    --bar-bg: rgba(15,16,18,.92); --scrim: rgba(0,0,0,.55);
+    --bar-bg: rgba(13,20,29,.92); --scrim: rgba(0,0,0,.55);
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f1012; --surface: #1b1c1f; --surface-2: #27282c; --line: #2a2b30;
+  --bg: #0d141d; --surface: #141e2a; --surface-2: #1a2736; --line: #243447;
   --text: #ffffff; --muted: #a7abb3; --faint: #6f737b;
   --strong: #49A9FF; --active: #E4C630; --unclear: #687C3E; --off: #6b7480;
   --on-strong: #06121f; --on-active: #1a1600; --on-unclear: #fff; --on-off: #fff;
   --accent: #49A9FF; --on-accent: #06121f;
   --warn: #e0a13e; --star: #E4C630; --ok: #36c98e; --err: #e0635a; --rare: #6fb7ff; --trophy: #4fd6a5;
-  --bar-bg: rgba(15,16,18,.92); --scrim: rgba(0,0,0,.55);
+  --bar-bg: rgba(13,20,29,.92); --scrim: rgba(0,0,0,.55);
   color-scheme: dark;
 }
 .st-strong  { --s: var(--strong);  --on-s: var(--on-strong); }
@@ -203,18 +206,18 @@ button.aw.aw { all: unset; display: inline-flex; flex-direction: column; align-i
     --bar-bg: rgba(249,249,249,.82); --bar-line: rgba(0,0,0,.18);
   }
   :root[data-theme="dark"] {
-    --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e; --line: rgba(84,84,88,.6);
+    --bg: #0d141d; --surface: #141e2a; --surface-2: #1a2736; --line: #243447;
     --text: #ffffff; --muted: #98989f; --faint: #6e6e73;
-    --fill: rgba(118,118,128,.24); --press: #2c2c2e; --seg-on: #636366;
-    --bar-bg: rgba(22,22,24,.8); --bar-line: rgba(255,255,255,.12);
+    --fill: rgba(118,118,128,.24); --press: #1a2736; --seg-on: #34495f;
+    --bar-bg: rgba(20,30,42,.8); --bar-line: rgba(255,255,255,.12);
   }
 }
 @media (max-width: 759px) and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #000000; --surface: #1c1c1e; --surface-2: #2c2c2e; --line: rgba(84,84,88,.6);
+    --bg: #0d141d; --surface: #141e2a; --surface-2: #1a2736; --line: #243447;
     --text: #ffffff; --muted: #98989f; --faint: #6e6e73;
-    --fill: rgba(118,118,128,.24); --press: #2c2c2e; --seg-on: #636366;
-    --bar-bg: rgba(22,22,24,.8); --bar-line: rgba(255,255,255,.12);
+    --fill: rgba(118,118,128,.24); --press: #1a2736; --seg-on: #34495f;
+    --bar-bg: rgba(20,30,42,.8); --bar-line: rgba(255,255,255,.12);
   }
 }
 @media (max-width: 759px) {
